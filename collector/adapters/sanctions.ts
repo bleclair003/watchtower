@@ -96,6 +96,10 @@ export function parseEuList(xml: string, minEntries = 1000): ParsedList {
   return { publishedOn: gen ? gen.slice(0, 10) : null, designees };
 }
 
+/** UN permanent reference numbers look like QDi.001 / KPe.012 (regime, i or e, number). */
+const UN_REF = /^[A-Z]{2}[ie]\.\d{3}$/;
+const unRefOf = (v: string | null | undefined): string | null => (v && UN_REF.test(v.trim()) ? v.trim() : null);
+
 export function parseUkList(xml: string, minEntries = 1000): ParsedList {
   if (!xml.includes('<Designations')) throw new Error('UK: not a UK Sanctions List document');
   const publishedOn = dmy(tag(xml.slice(0, 2000), 'DateGenerated'));
@@ -115,6 +119,7 @@ export function parseUkList(xml: string, minEntries = 1000): ParsedList {
       designatedOn: dmy(tag(e, 'DateDesignated')),
       imo: tag(e, 'IMONumber')?.replace(/\D/g, '') || null,
       mmsi: null,
+      unRef: unRefOf(tag(e, 'UNReferenceNumber')),
     });
   }
   if (designees.length < minEntries) throw new Error(`UK: only ${designees.length} entries parsed`);
@@ -144,6 +149,10 @@ export function sanctionsEvents(list: SanctionsListId, day: string, added: Desig
       .map(([k, n]) => `${n} ${KIND_LABEL[k][n === 1 ? 0 : 1]}`);
     const programs = uniq(ds.flatMap((d) => d.programs)).slice(0, 4);
     const names = ds.slice(0, 8).map((d) => d.name).filter(Boolean);
+    const unRefs = ds.map((d) => d.unRef).filter((r): r is string => !!r);
+    const unNote = unRefs.length
+      ? ` ${unRefs.length === ds.length ? 'All' : `${unRefs.length} of ${ds.length}`} carry a UN Security Council reference (${unRefs.slice(0, 5).join(', ')}${unRefs.length > 5 ? '…' : ''}): the list gives them as UN designations, which every UN member state must apply.`
+      : '';
     const id = contentHash(def.sourceId, day, key, ds.map((d) => d.id).sort().join(','));
     const at = `${day}T12:00:00.000Z`;
     return {
@@ -156,7 +165,7 @@ export function sanctionsEvents(list: SanctionsListId, day: string, added: Desig
       sourceUrl: def.page,
       title: truncate(`${def.short} sanctions: ${ds.length} new designation${ds.length === 1 ? '' : 's'} ${target} — ${kinds.join(', ')} (${day})`, LIMITS.title),
       summary: truncate(
-        `Added to the ${def.name}${programs.length ? ` under ${programs.join('; ')}` : ''}: ${names.join('; ')}${ds.length > names.length ? ` and ${ds.length - names.length} more` : ''}. ` +
+        `Added to the ${def.name}${programs.length ? ` under ${programs.join('; ')}` : ''}: ${names.join('; ')}${ds.length > names.length ? ` and ${ds.length - names.length} more` : ''}.${unNote} ` +
           'The target country is set by the sanctions programme; for thematic programmes (terrorism, cyber, human rights) it comes from the designees’ addresses and nationality. A designation is a legal measure, not proof of the conduct alleged.',
         LIMITS.summary,
       ),
@@ -176,6 +185,8 @@ export function sanctionsEvents(list: SanctionsListId, day: string, added: Desig
         vessels: ds.filter((d) => d.kind === 'vessel').length,
         programs,
         designeeIds: ds.slice(0, 50).map((d) => d.id),
+        unListed: unRefs.length,
+        unRefs: unRefs.slice(0, 20),
         designatedOn: day,
         countryBasis: basis,
       },

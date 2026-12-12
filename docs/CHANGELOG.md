@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.87.0] — 2026-12-12 — UN Security Council listings on sanctions records (Phase 46)
+
+### Added
+- **UN listings on UK sanctions records.** When new UK designations include UN Security Council listings, the record now says how many, with their UN reference numbers (e.g. KPi.012). It also notes that every UN member state must apply them.
+  - The references come from the UK Sanctions List's own `UNReferenceNumber` field (Open Government Licence), not from the UN.
+  - Records also carry `unListed` and `unRefs` metadata.
+
+### Notes
+- **The UN consolidated list is not read directly.** un.org's terms of use allow personal, non-commercial use "without any right to … compile or create derivative works". Matching the list against other records would arguably be one.
+  - The UK list covers UN designations the UK has implemented, which normally happens within days. A UN listing the UK has not yet carried over is missed until it does.
+- Tests use the existing trimmed UK fixture (three Taliban-regime entries with UN references) and invented names.
+
 ## [0.86.0] — 2026-12-12 — Earthquakes near infrastructure (Phase 46)
 
 ### Added

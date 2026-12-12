@@ -50,6 +50,9 @@ describe('parsing the real lists', () => {
     expect(nov12.filter((d) => d.kind === 'vessel').length).toBe(11);
     expect(nov12.every((d) => d.programs[0].includes('Russia'))).toBe(true);
     expect(nov12.filter((d) => d.kind === 'vessel').every((d) => /^\d{7}$/.test(d.imo ?? ''))).toBe(true);
+    // v0.87.0: UN Security Council references, as the UK list gives them.
+    expect(p.designees.filter((d) => d.unRef).map((d) => [d.id, d.unRef])).toEqual([['AFG0006', 'TAi.002'], ['AFG0007', 'TAi.003'], ['AFG0008', 'TAi.004']]);
+    expect(nov12.every((d) => !d.unRef)).toBe(true);
   });
 });
 
@@ -69,6 +72,16 @@ describe('target country', () => {
 
 describe('records', () => {
   const d = (id: string, p: Partial<Designee>): Designee => ({ id, name: `NAME ${id}`, kind: 'entity', programs: [], countries: [], designatedOn: null, imo: null, mmsi: null, ...p });
+
+  it('says which new designations are UN Security Council listings (v0.87.0)', () => {
+    const prog = "The Democratic People's Republic of Korea (Sanctions) (EU Exit) Regulations 2019";
+    const [e] = sanctionsEvents('uk', '2026-12-01', [d('1', { programs: [prog], unRef: 'KPi.901' }), d('2', { programs: [prog] })], '2026-12-02T00:00:00Z');
+    expect(e.summary).toMatch(/1 of 2 carry a UN Security Council reference \(KPi\.901\)/);
+    expect(e.metadata).toMatchObject({ unListed: 1, unRefs: ['KPi.901'] });
+    const [none] = sanctionsEvents('uk', '2026-12-01', [d('3', { programs: [prog] })], '2026-12-02T00:00:00Z');
+    expect(none.summary).not.toMatch(/UN Security Council/);
+    expect(none.metadata).toMatchObject({ unListed: 0 });
+  });
 
   it('groups new designations by target country, with honest wording', () => {
     const events = sanctionsEvents('ofac', '2026-11-20', [

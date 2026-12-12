@@ -39,6 +39,8 @@ export interface Designee {
   designatedOn: string | null;
   imo: string | null;
   mmsi: string | null;
+  /** UN Security Council permanent reference (e.g. KPi.012), where the list gives one (UK, v0.87.0). */
+  unRef?: string | null;
 }
 
 /** OFAC programme prefixes → target country. Thematic programmes are absent on purpose. */
