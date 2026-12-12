@@ -1594,7 +1594,8 @@ export const SOURCE_REGISTRY: SourceDefinition[] = [
     pollIntervalMinutes: 720,
     reliabilityNotes:
       'Makes no records. Positions and passes are computed in the browser with SGP4 (satellite.js): a few km near the element epoch, worse as elements age (the age is shown). The public catalogue leaves out many classified satellites. A pass means the ground track crosses a region, not that anything was imaged. After a failed read the collector waits 12 hours instead of retrying.',
-    termsNotes: 'Follows the CelesTrak usage policy (2026-11-16). The elements are kept in the private, sign-in-only database, not republished on a public page.',
+    termsNotes:
+      'PAUSED since 2026-12-12: CelesTrak’s robots.txt disallows /NORAD/elements/gp*.php (and /satcat/record*.php) for all agents. Its usage policy (2026-11-16) addresses machine-to-machine use of the same queries, but WATCHTOWER follows robots.txt; reads resume only with CelesTrak’s permission or a robots.txt change. The stored elements are kept in the private, sign-in-only database, not republished.',
     priority: 'P3',
     feasibility: { checkedAt: '2026-11-24T21:00:00Z', result: 'reachable', note: 'gp.php GROUP=military 45 and GROUP=resource 167 elements (CSV); robots.txt allows gp.php for general agents.' },
   },

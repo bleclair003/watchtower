@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { ExternalLink, X } from 'lucide-react';
-import { epochAgeHours, orbitShape, SAT_CREDIT, SAT_GROUPS, type SatellitesSnapshot, type StoredSat } from '@shared/domain/satellites';
+import { epochAgeHours, orbitShape, SAT_CREDIT, SAT_READS_PAUSED, SAT_GROUPS, type SatellitesSnapshot, type StoredSat } from '@shared/domain/satellites';
 import { WATCH_REGIONS } from '@shared/domain/regions';
 import { formatUtc } from '../../lib/time';
 import { passesOver, subPoint, toSatrec } from '../../lib/orbits';
@@ -72,7 +72,7 @@ export function SatelliteCard({ sat, snapshot, now, onClose }: { sat: StoredSat;
       )}
       <p className="border-t border-wt-line px-2 py-1 text-wt-fg-dim">
         A pass means the ground track crosses the region, not that anything was imaged. Positions come from public elements computed with SGP4 (a few km near the epoch).
-        Many classified satellites are not in the public catalogue. {SAT_CREDIT}.{' '}
+        Many classified satellites are not in the public catalogue. {SAT_CREDIT}.{SAT_READS_PAUSED ? ` ${SAT_READS_PAUSED}` : ''}{' '}
         <a href={`https://celestrak.org/satcat/table-satcat.php?CATNR=${el.NORAD_CAT_ID}`} target="_blank" rel="noopener noreferrer" className="text-wt-info">
           Catalogue entry <ExternalLink size={9} className="inline" aria-hidden />
         </a>

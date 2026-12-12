@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.85.1] — 2026-12-12 — Satellite element reads paused
+
+### Changed
+- **The collector no longer reads CelesTrak.** Its robots.txt, seen on 12 Dec, disallows automated access for all agents to the element files the satellites layer uses (`/NORAD/elements/gp*.php`) and to the catalogue lookups (`/satcat/record*.php`).
+  - CelesTrak's usage policy addresses machine-to-machine use of the same queries. WATCHTOWER follows robots.txt, so reads stay paused until CelesTrak says a 12-hourly script is welcome or robots.txt changes.
+  - Our 24 Nov note recorded gp.php as allowed. Either robots.txt changed since then or that check was wrong.
+- **The stored elements stay**: 261 satellites, read 12 Dec 06:31 UTC. The SATS layer, region pass lists and overpasses keep working, but positions drift as the elements age.
+  - Element ages over 3 days are flagged. Overpasses leave out elements more than 7 days from a record's time.
+  - Every satellite view now says the updates are paused, and why.
+
+### Not done
+- **Re-entries and decays (audit 6.5):** blocked for the same reason.
+
 ## [0.85.0] — 2026-12-12 — Satellite overpasses for located records (Phase 46)
 
 ### Added

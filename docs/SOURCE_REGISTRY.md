@@ -409,3 +409,8 @@ Links only, as in Phase 28. Both sources make no records; they are stored in the
 |---|---|---|
 | CelesTrak GP elements (`celestrak.org/NORAD/elements/gp.php?GROUP=military|resource&FORMAT=csv`) | aggregator; CelesTrak usage policy (CSV, at most once per 2-hour update, no repeated failing requests) | Orbital elements for about 45 military and 167 Earth imaging satellites, in the private layers document; no records. Read at most every 12 hours; after a failure the collector waits 12 hours |
 
+### v0.85.1 — CelesTrak paused
+
+| Source | Change |
+|---|---|
+| CelesTrak GP elements | **Paused 2026-12-12.** robots.txt disallows `/NORAD/elements/gp*.php` and `/satcat/record*.php` for all agents. The usage policy covers machine-to-machine use, but WATCHTOWER follows robots.txt. The stored elements (read 2026-12-12 06:31 UTC) are kept and age visibly. Resume only with CelesTrak's permission or a robots.txt change |

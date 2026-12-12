@@ -21,6 +21,13 @@ export const SAT_GROUPS = [
 export type SatGroup = (typeof SAT_GROUPS)[number]['id'];
 export const satGroupUrl = (g: SatGroup) => `https://celestrak.org/NORAD/elements/gp.php?GROUP=${g}&FORMAT=csv`;
 export const SAT_CREDIT = 'Orbital data: CelesTrak (celestrak.org), from the US Space Force catalogue';
+/**
+ * v0.85.1: reads paused. CelesTrak's robots.txt (seen 2026-12-12) disallows /NORAD/elements/gp*.php for all
+ * agents; its usage policy addresses machine-to-machine use of the same queries, but WATCHTOWER follows
+ * robots.txt. The stored elements stay and age (their age is shown). Set to null to resume.
+ */
+export const SAT_READS_PAUSED: string | null =
+  'Element updates are paused since 12 Dec 2026: CelesTrak’s robots.txt disallows automated reads of its element files, so positions drift as the stored elements age.';
 
 /** The OMM fields satellite.js json2satrec reads. */
 export interface SatElement {

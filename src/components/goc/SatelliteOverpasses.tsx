@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { IntelligenceEvent } from '@shared/domain/types';
-import { SAT_CREDIT, epochAgeHours } from '@shared/domain/satellites';
+import { SAT_CREDIT, SAT_READS_PAUSED, epochAgeHours } from '@shared/domain/satellites';
 import { overflights, toSatrec } from '../../lib/orbits';
 import { formatUtc } from '../../lib/time';
 import { useSatellites } from '../../data/useSatellites';
@@ -84,7 +84,7 @@ export function SatelliteOverpasses({ event: e }: { event: IntelligenceEvent }) 
             {result && result.rows.length > MAX_ROWS && <p className="text-wt-fg-dim">+{result.rows.length - MAX_ROWS} more, further from the event time.</p>}
             <p className="text-wt-fg-dim">
               A pass is not an image: whether a satellite collected anything depends on its tasking, pointing, swath and cloud, none of which is public. Wide-swath imagers
-              such as Sentinel-2 see about 145 km either side of their track. Classified satellites are missing from the public catalogue. {SAT_CREDIT}.
+              such as Sentinel-2 see about 145 km either side of their track. Classified satellites are missing from the public catalogue. {SAT_CREDIT}.{SAT_READS_PAUSED ? ` ${SAT_READS_PAUSED}` : ''}
               {result && result.tooOld > 0 ? ` ${result.tooOld} satellites skipped: their elements are over 7 days from the event.` : ''}
             </p>
           </div>

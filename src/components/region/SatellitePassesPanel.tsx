@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { SAT_CREDIT, SAT_GROUPS, type SatellitesSnapshot } from '@shared/domain/satellites';
+import { SAT_CREDIT, SAT_GROUPS, SAT_READS_PAUSED, type SatellitesSnapshot } from '@shared/domain/satellites';
 import { getRegion } from '@shared/domain/regions';
 import { formatAge, formatUtc } from '../../lib/time';
 import { passesOver, toSatrec } from '../../lib/orbits';
@@ -35,7 +35,7 @@ export function SatellitePassesPanel({ regionId, now }: { regionId: string; now:
     <Panel title={`Satellite passes (next ${HOURS} h)`} designator="SP" actions={data?.simulated ? <Tag tone="warn">SIMULATED</Tag> : undefined}>
       <p className="border-b border-wt-line px-2 py-1 text-2xs text-wt-fg-dim">
         When military satellites with public orbits and Earth imaging satellites cross {region.name}: a pass means the ground track crosses the region, not that anything was
-        imaged, and many classified satellites are not in the public catalogue.{data ? ` Elements read ${formatAge(data.fetchedAt, now)} ago.` : ''} {SAT_CREDIT}.
+        imaged, and many classified satellites are not in the public catalogue.{data ? ` Elements read ${formatAge(data.fetchedAt, now)} ago.` : ''} {SAT_CREDIT}.{SAT_READS_PAUSED ? ` ${SAT_READS_PAUSED}` : ''}
       </p>
       {!shown ? (
         <button className="px-2 py-1.5 text-2xs text-wt-fg hover:underline" onClick={() => setShown(true)}>

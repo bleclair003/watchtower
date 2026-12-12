@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { orbitShape, parseGpCsv, satGroupUrl } from '../../shared/domain/satellites.ts';
-import { satellites, type SatellitesState } from '../adapters/satellites.ts';
+import { makeSatellitesAdapter, type SatellitesState } from '../adapters/satellites.ts';
+
+const satellites = makeSatellitesAdapter({ paused: null });
 
 const NOW = Date.parse('2026-11-24T12:00:00Z');
 const H = 3_600_000;
@@ -57,5 +59,22 @@ describe('CelesTrak adapter', () => {
     const after = await satellites.collect({ now: NOW + 20 * H, state: failed.state, fetch: refused });
     expect(calls).toBe(1);
     expect(after.note).toMatch(/last read failed/);
+  });
+});
+
+describe('CelesTrak reads paused (v0.85.1)', () => {
+  it('makes no request and keeps the stored elements', async () => {
+    let calls = 0;
+    const fetch = async () => {
+      calls++;
+      throw new Error('should not be called');
+    };
+    const kept: SatellitesState = { latest: { fetchedAt: '2026-12-12T06:31:25.843Z', sats: [], groups: [] }, attemptAt: '2026-12-12T06:31:25.843Z' };
+    const paused = makeSatellitesAdapter({ paused: 'paused for a test' });
+    const r = await paused.collect({ now: NOW, state: kept, fetch });
+    expect(calls).toBe(0);
+    expect(r.notModified).toBe(true);
+    expect(r.state).toBe(kept);
+    expect(r.note).toMatch(/robots\.txt/);
   });
 });
