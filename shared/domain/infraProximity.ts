@@ -18,6 +18,18 @@ import { INFRA_RADIUS_KM, isNuclearType, type FlaggedSite, type InfraMatch, type
 
 export const INFRA_WINDOW_HOURS = 72;
 
+/**
+ * Earthquakes (v0.86.0): a USGS earthquake whose epicentre lies within quakeRadiusKm(magnitude) of a
+ * site (not embassies). The radius is a rough reach of strong shaking, not a damage estimate, and
+ * quakes do not count toward the infrastructure meter, which is about attacks and fires.
+ */
+export const QUAKE_SOURCE_ID = 'usgs-earthquakes';
+/** Rough distance (km) within which an earthquake of this magnitude can shake a site strongly: M5 20 km, M6 45, M7 100, M8 225. */
+export function quakeRadiusKm(mag: number): number {
+  return Math.round(20 * 10 ** (0.35 * (mag - 5)));
+}
+const QUAKE_TYPES = new Set<InfraType>(['nuclear', 'nuclear-site', 'power', 'refinery', 'dam', 'port']);
+
 const TYPE_WORDS: Record<InfraType, string> = {
   nuclear: '(?:nuclear (?:power )?(?:plant|station|facility)|NPP|atomic (?:power )?(?:plant|station))',
   power: '(?:power (?:plant|station)|thermal (?:power )?plant|hydroelectric (?:power )?(?:plant|station)|TPP|HPP|GRES|CHP)',
@@ -61,6 +73,11 @@ export function computeInfrastructure(sites: InfraSite[], events: IntelligenceEv
   const located = recent.filter(
     (e) => e.locationPrecision === 'exact' && typeof e.latitude === 'number' && typeof e.longitude === 'number' && e.sourceId !== 'adsb-military' && (e.sourceId === 'nasa-firms' || e.category === 'military' || e.category === 'unrest'),
   );
+  const quakes = recent
+    .filter((e) => e.sourceId === QUAKE_SOURCE_ID && e.locationPrecision === 'exact' && typeof e.latitude === 'number' && typeof e.longitude === 'number')
+    .map((e) => ({ e, mag: Number(e.metadata?.magnitude) }))
+    .filter((q) => Number.isFinite(q.mag) && q.mag > 0)
+    .map((q) => ({ ...q, km: quakeRadiusKm(q.mag) }));
   const texts = recent.filter((e) => KEYWORD.test(`${e.title} ${e.summary ?? ''}`));
   // Cheap pre-check: a site can only be named if one of its core names appears in the text at all.
   const lowered = texts.map((e) => ({ e, text: `${e.title} ${e.summary ?? ''}`, low: `${e.title} ${e.summary ?? ''}`.toLowerCase() }));
@@ -73,6 +90,14 @@ export function computeInfrastructure(sites: InfraSite[], events: IntelligenceEv
       if (Math.abs(e.latitude! - s.la) > 0.2 || Math.abs(e.longitude! - s.lo) > 0.3) continue;
       const km = distanceKm(s.la, s.lo, e.latitude!, e.longitude!);
       if (km <= radius) matches.push({ title: e.title, url: e.sourceUrl, at: e.publishedAt ?? e.collectedAt, how: 'near', km: Math.round(km * 10) / 10, kind: e.sourceId === 'nasa-firms' ? 'fire' : 'military' });
+    }
+    if (QUAKE_TYPES.has(s.t)) {
+      for (const q of quakes) {
+        // Cheap box first: 1 degree of latitude is about 111 km; longitude degrees shrink toward the poles.
+        if (Math.abs(q.e.latitude! - s.la) * 111 > q.km || Math.abs(q.e.longitude! - s.lo) * 111 * Math.cos((s.la * Math.PI) / 180) > q.km + 1) continue;
+        const km = distanceKm(s.la, s.lo, q.e.latitude!, q.e.longitude!);
+        if (km <= q.km) matches.push({ title: q.e.title, url: q.e.sourceUrl, at: q.e.publishedAt ?? q.e.collectedAt, how: 'near', km: Math.round(km), kind: 'quake', mag: q.mag });
+      }
     }
     if (patterns.length) {
       for (const { e, text, low } of lowered) {
@@ -102,10 +127,10 @@ export function computeInfrastructure(sites: InfraSite[], events: IntelligenceEv
   return { computedAt: new Date(now).toISOString(), windowHours: INFRA_WINDOW_HOURS, sitesChecked: sites.length, flagged: flagged.slice(0, 100) };
 }
 
-/** Points for the meter: nuclear sites weigh most; strike headlines more than mentions. */
+/** Points for the meter: nuclear sites weigh most; strike headlines more than mentions. Earthquakes score nothing. */
 export function siteScore(f: FlaggedSite): number {
   const nuclear = isNuclearType(f.type);
-  const near = f.matches.some((m) => m.how === 'near') ? (nuclear ? 3 : 1) : 0;
+  const near = f.matches.some((m) => m.how === 'near' && m.kind !== 'quake') ? (nuclear ? 3 : 1) : 0;
   const strike = f.matches.some((m) => m.kind === 'strike') ? (nuclear ? 3 : 2) : 0;
   const mention = f.matches.some((m) => m.kind === 'mention') ? 0.5 : 0;
   return Math.max(near, strike, mention) + (near && strike ? 1 : 0);

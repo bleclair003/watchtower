@@ -12,7 +12,11 @@ import { levelFromScore, meter, plural } from './util.ts';
  */
 export function infrastructureMeter(input: MeterInput, regionId: string): Meter {
   const snap = input.infrastructure;
-  const flagged = (snap?.flagged ?? []).filter((f) => f.regionIds.includes(regionId));
+  // Earthquakes are shown on the site card but are not what this meter measures (v0.86.0).
+  const flagged = (snap?.flagged ?? [])
+    .filter((f) => f.regionIds.includes(regionId))
+    .map((f) => ({ ...f, matches: f.matches.filter((m) => m.kind !== 'quake') }))
+    .filter((f) => f.matches.length > 0);
   const score = flagged.reduce((s, f) => s + siteScore(f), 0);
   const short = getRegion(regionId)?.shortCode ?? regionId;
   return meter({
@@ -33,7 +37,7 @@ export function infrastructureMeter(input: MeterInput, regionId: string): Meter 
       value: [f.near ? `${f.near} near` : '', f.named ? `${f.named} named` : ''].filter(Boolean).join(', '),
       active: siteScore(f) >= 1,
     })),
-    evidence: flagged.flatMap((f) => f.matches.slice(0, 1).map((m) => ({ title: m.title, url: m.url, at: m.at, why: `${f.name}: ${m.how === 'near' ? `${m.km} km away` : 'names it'}${m.kind === 'fire' ? ' (fire detection)' : m.kind === 'strike' ? ' (strike report)' : ''}` }))).slice(0, 5),
+    evidence: flagged.flatMap((f) => f.matches.slice(0, 1).map((m) => ({ title: m.title, url: m.url, at: m.at, why: `${f.name}: ${m.kind === 'quake' ? `earthquake ${m.km} km from the epicentre` : m.how === 'near' ? `${m.km} km away` : 'names it'}${m.kind === 'fire' ? ' (fire detection)' : m.kind === 'strike' ? ' (strike report)' : ''}` }))).slice(0, 5),
     asOf: snap?.computedAt ?? null,
     baseline: 'none',
     notes: [

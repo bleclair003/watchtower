@@ -597,6 +597,8 @@ From the feature audit (category 6 items 1 and 6).
 - [x] SATS map layer: positions computed in the browser (SGP4, satellite.js 6), ground track of the selected satellite, card with orbit, element age and the next pass over each watch region — v0.84.0
 - [x] Region pages: satellite passes over the region in the next 6 hours, computed on request — v0.84.0
 - [x] CelesTrak reads paused: its robots.txt (seen 2026-12-12) disallows the element files and catalogue lookups for all agents — v0.85.1
+- [x] Earthquakes near infrastructure: USGS quakes within a magnitude-scaled distance of power plants, nuclear sites, refineries, dams and ports, shown on the site card (not in the meter) — v0.86.0
+- [ ] Germany's travel advice: its open-data terms ask users to take the advice over in full and to write to the ministry first, accepting the terms; not built
 - [ ] Ask CelesTrak whether a 12-hourly script under its usage policy is welcome despite robots.txt; resume only with a yes or a robots.txt change
 - [ ] Re-entries and decays (audit 6.5): blocked with the reads (SATCAT record lookups are disallowed too); look for another open source of decay data
 - [x] Overpasses against events: which imaging and military satellites' ground tracks passed within 500 km of a located record, 6 hours either side of its time, computed in the browser on request — v0.85.0

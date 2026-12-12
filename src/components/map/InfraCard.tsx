@@ -87,7 +87,7 @@ export function InfraCard({ site, flagged, dataset, now, onClose }: { site: Infr
                     ) : (
                       m.title
                     )}
-                    <span className="text-wt-fg-dim"> · {m.how === 'near' ? `${m.km} km away` : 'names it'}{m.kind === 'fire' ? ', fire detection' : m.kind === 'strike' ? ', strike report' : ''}</span>
+                    <span className="text-wt-fg-dim"> · {m.kind === 'quake' ? `earthquake, ${m.km} km from the epicentre` : m.how === 'near' ? `${m.km} km away` : 'names it'}{m.kind === 'fire' ? ', fire detection' : m.kind === 'strike' ? ', strike report' : ''}</span>
                   </span>
                   <span className="shrink-0 tabular-nums text-wt-fg-dim">{formatAge(m.at, now)}</span>
                 </li>
@@ -97,7 +97,7 @@ export function InfraCard({ site, flagged, dataset, now, onClose }: { site: Infr
         )}
       </div>
       <p className="border-t border-wt-line px-2 py-1 text-wt-fg-dim">
-        Near = a new fire cluster or an exactly located military record within {INFRA_RADIUS_KM[type]} km. Named = the record names the site with its type (“… nuclear plant”, “Port of …”); embassies are matched by location only. A fire near an industrial site can be routine.{type === 'embassy' && ' Embassies and consulates come from Wikidata, where only some missions have a location.'}{type === 'nuclear-site' && ' Other nuclear facilities are as Wikidata classes them (research reactors, enrichment and fuel-cycle sites, some former test or waste sites).'}
+        Near = a new fire cluster or an exactly located military record within {INFRA_RADIUS_KM[type]} km. Named = the record names the site with its type (“… nuclear plant”, “Port of …”); embassies are matched by location only. A fire near an industrial site can be routine. Earthquakes are listed when the epicentre is within a rough strong-shaking distance for the magnitude (M5 20 km, M6 45 km, M7 100 km): that is not a damage report, and quakes do not raise the infrastructure meter.{type === 'embassy' && ' Embassies and consulates come from Wikidata, where only some missions have a location.'}{type === 'nuclear-site' && ' Other nuclear facilities are as Wikidata classes them (research reactors, enrichment and fuel-cycle sites, some former test or waste sites).'}
       </p>
     </section>
   );

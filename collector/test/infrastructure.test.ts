@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import type { IntelligenceEvent } from '../../shared/domain/types.ts';
 import type { InfraSite } from '../../shared/domain/infrastructure.ts';
-import { computeInfrastructure, sitePatterns, siteScore } from '../../shared/domain/infraProximity.ts';
+import { computeInfrastructure, quakeRadiusKm, sitePatterns, siteScore } from '../../shared/domain/infraProximity.ts';
 import { infrastructureMeter } from '../../shared/domain/meters/infrastructure.ts';
 import { loadInfrastructure } from '../lib/infrastructure.ts';
 import { readFileSync } from 'node:fs';
@@ -61,6 +61,20 @@ describe('proximity', () => {
     const mention = computeInfrastructure(sites, [ev('IAEA team rotates at Zaporizhzhia nuclear plant', 3, { sourceId: 'iaea-news', sourceClass: 'official' })], NOW).flagged[0];
     expect(siteScore(strike)).toBe(3);
     expect(siteScore(mention)).toBe(0.5);
+  });
+
+  it('flags earthquakes within the magnitude radius, and they do not score (v0.86.0)', () => {
+    expect([5, 6, 7, 8].map(quakeRadiusKm)).toEqual([20, 45, 100, 224]);
+    const quake = (mag: number, km: number) =>
+      ev(`M ${mag} - invented place`, 4, { sourceId: 'usgs-earthquakes', category: 'disaster', locationPrecision: 'exact', latitude: z.la + km / 111, longitude: z.lo, metadata: { magnitude: mag } });
+    const snap = computeInfrastructure(sites, [quake(6.1, 40), quake(5, 40)], NOW);
+    const f = snap.flagged.find((x) => x.id === z.id)!;
+    expect(f.matches).toHaveLength(1);
+    expect(f.matches[0]).toMatchObject({ how: 'near', kind: 'quake', km: 40, mag: 6.1 });
+    expect(siteScore(f)).toBe(0);
+    const m = infrastructureMeter({ now: NOW, events: [], historyStart: null, sourceStatus: [], regionScores: [], scoreHistory: [], infrastructure: snap }, 'eastern-europe');
+    expect(m.value).toBe(0);
+    expect(m.reading).toMatch(/^None of the region/);
   });
 
   it('the region meter scores flagged sites', () => {

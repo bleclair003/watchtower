@@ -63,8 +63,10 @@ export interface InfraMatch {
   how: 'near' | 'named';
   /** Distance in km for location matches. */
   km?: number;
-  /** The record is a strike/attack headline or a fire detection. */
-  kind: 'fire' | 'strike' | 'military' | 'mention';
+  /** The record is a strike/attack headline, a fire detection, or (v0.86.0) a USGS earthquake. */
+  kind: 'fire' | 'strike' | 'military' | 'mention' | 'quake';
+  /** Earthquake magnitude, for quake matches. */
+  mag?: number;
 }
 
 export interface FlaggedSite {

@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.86.0] — 2026-12-12 — Earthquakes near infrastructure (Phase 46)
+
+### Added
+- **Earthquakes on the infrastructure check.** A USGS earthquake now counts as "near" a power plant, nuclear site, refinery, dam or port when the epicentre is within a distance that grows with magnitude: about 20 km at M5, 45 km at M6, 100 km at M7 and 225 km at M8.
+  - The site card lists it as "earthquake, N km from the epicentre".
+  - No new source: this uses the USGS records already collected.
+
+### Notes
+- **The distance is a rough reach of strong shaking, not a damage estimate.** It ignores depth, local ground and the site's design, and the card says so.
+- **Earthquakes do not raise the infrastructure meter**, which measures attacks and fires near sites. A site flagged only by a quake drops out of the meter.
+- **Germany's travel advice was not added.** The ministry's open-data terms ask users to take the advice over in full and keep it current, and to write first naming the application and accepting the terms. WATCHTOWER shows only levels, so it does not meet those terms as they stand.
+
 ## [0.85.1] — 2026-12-12 — Satellite element reads paused
 
 ### Changed
