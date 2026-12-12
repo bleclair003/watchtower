@@ -1,3 +1,4 @@
+import { mapEventsForLayers } from '../lib/mapEventLayers';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { MapTools } from '../components/map/MapTools';
@@ -371,7 +372,12 @@ export default function GlobalOperationsPage() {
   // Time filters for the dated map layers (v0.61.0).
   const conflictWindow = useMemo(() => recentConflicts(conflictEvents?.events ?? [], settings.conflictDays), [conflictEvents, settings.conflictDays]);
   const shownNavWarnings = useMemo(() => recentNavWarnings(navWarnings?.warnings ?? [], settings.navWarnDays, now), [navWarnings, settings.navWarnDays, now]);
-  const projection = useMemo(() => projectEvents(filtered), [filtered]);
+  // Ship-tracking records on the map follow the SANCTIONED and SHIPS layers (v0.87.2); the feed keeps them.
+  const mapEvents = useMemo(
+    () => mapEventsForLayers(filtered, { sanctionedShips: settings.sanctionedShips, traffic: settings.traffic }, selectedEventId),
+    [filtered, settings.sanctionedShips, settings.traffic, selectedEventId],
+  );
+  const projection = useMemo(() => projectEvents(mapEvents), [mapEvents]);
   const areaLevel = Object.values(projection.regionalCounts).reduce((a, b) => a + b, 0);
   const focusRegion = filters.regionId ? getRegion(filters.regionId) : undefined;
 
@@ -686,7 +692,7 @@ export default function GlobalOperationsPage() {
           }
         >
           <WorldMap
-              events={filtered}
+              events={mapEvents}
               selectedEventId={selectedEventId}
               focusRegionId={filters.regionId}
               onSelectEvent={selectEvent}

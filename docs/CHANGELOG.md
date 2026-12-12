@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.87.2] — 2026-12-12 — Ship records follow their map layers
+
+### Fixed
+- **Ship marks no longer clutter the GOC map when the ship layers are off.** Records from ship tracking were drawn as ordinary event markers whatever the layer settings: about 180 at a time on the live map.
+  - Sanctioned-ship sightings and cable approaches now show only with SANCTIONED on.
+  - Tankers and cargo ships going dark or reappearing now show only with SHIPS on.
+  - The records stay in the intelligence feed. A record selected in the feed is always drawn, and the legend's "Plotted" count follows the map.
+
+### Not done
+- Military aircraft sightings (about 80 located records) still show with AIR off.
+
 ## [0.87.1] — 2026-12-12 — ODIN power outages marked unavailable
 
 ### Changed
