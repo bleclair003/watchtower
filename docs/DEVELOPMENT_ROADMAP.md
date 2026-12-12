@@ -606,7 +606,7 @@ From the feature audit (category 6 items 1 and 6).
 ### Phase 47 — Analysis engine
 - [x] Evidence pack: every 6 h window of records, indicators, meters and hotspots with citable ids, counts against comparable earlier windows, meaningful absences, coverage gaps, independent-origin counts, selection rules (snapshots/evidence); ANALYSIS page — v0.88.0
 - [x] Analyst report format, instructions (docs/ANALYST_PROMPT.md), import through a private repository and the AN0 panel — v0.89.0
-- [ ] Scheduled analyst report running (Claude cloud scheduled task, every 6 h): needs GitHub connected to the owner's Claude account
+- [x] Scheduled analyst report running (Claude cloud scheduled task, Opus 5.5, 00:40/06:40/12:40/18:40 UTC, no connectors) — 2026-12-12
 - [x] Traceability check: drop judgements citing unknown ids; flag (not drop) numbers not found in the cited items — v0.89.0
 - [ ] Traceability check for places and actors (today: numbers only)
 - [ ] Forecast ledger: explicit forecasts (probability, observable outcome, deadline, resolution rule), scored automatically against a simple baseline
