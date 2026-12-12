@@ -14,6 +14,8 @@ import { computeActors, packRegistry, unpackRegistry } from '../shared/domain/ac
 import { sourceCadence } from '../shared/domain/quietSources.ts';
 import { computeMeters } from '../shared/domain/meters/index.ts';
 import { buildEvidencePack, packEvidence, type EvidenceDoc } from '../shared/domain/analysis/evidencePack.ts';
+import { checkReport, mergeReports, type StoredReport } from '../shared/domain/analysis/report.ts';
+import type { AnalysisExchange } from './lib/analysisRepo.ts';
 import type { HolidayCounts } from '../shared/domain/meters/util.ts';
 import type { MetersSnapshot } from '../shared/domain/meters/types.ts';
 import { appendLong, leadLag, type HistoryPoint } from '../shared/domain/meters/history.ts';
@@ -107,6 +109,8 @@ export interface PipelineOptions {
   alertFetch?: typeof fetch;
   /** Daily brief: UTC hour of the first send, and force-send for manual tests. */
   brief?: { hourUtc?: number; force?: boolean };
+  /** v0.89.0: the private analysis repository (packs out, analyst reports in); absent = no exchange. */
+  analysis?: AnalysisExchange;
   now?: () => number;
   fetchOptions?: Omit<FetchOptions, 'validators'>;
   log?: (msg: string) => void;
@@ -640,12 +644,42 @@ export async function runCollection(
 
   // Evidence pack (v0.88.0): what the last 6 h show, with comparisons and coverage, for the analyst report.
   let evidence: EvidenceDoc | null = null;
+  let analysisReports: StoredReport[] = [];
   try {
-    evidence = packEvidence(buildEvidencePack({ now: now(), events: loaded, snapshot, meters }));
-    const p = JSON.parse(evidence.packed) as { items: unknown[]; windowStats: unknown[]; absences: unknown[] };
-    log(`EVP  evidence pack: ${p.items.length} items · ${p.windowStats.length} window counts · ${p.absences.length} absences · ${evidence.chars.toLocaleString('en-US')} chars`);
+    const pack = buildEvidencePack({ now: now(), events: loaded, snapshot, meters });
+    evidence = packEvidence(pack);
+    log(`EVP  evidence pack: ${pack.items.length} items · ${pack.windowStats.length} window counts · ${pack.absences.length} absences · ${evidence.chars.toLocaleString('en-US')} chars`);
+    if (opts.analysis && opts.mode !== 'evaluate-only') {
+      const stamp = opts.analysis.publishPack(pack);
+      if (stamp) log(`EVP  pack ${stamp} published to the analysis repository`);
+    }
   } catch (err) {
     log(`EVP  evidence pack not built: ${sanitizeError(err)}`);
+  }
+  // Analyst reports (v0.89.0): new reports in the analysis repository are checked against the pack they cite.
+  let analysisDoc: Awaited<ReturnType<CollectorStore['getAnalysis']>> = null;
+  if (opts.analysis && opts.mode !== 'evaluate-only') {
+    try {
+      analysisDoc = await store.getAnalysis();
+      const importedAt = new Date(now()).toISOString();
+      for (const r of opts.analysis.inbox(new Set(analysisDoc?.imported ?? []))) {
+        if (r.error) {
+          log(`ANL  report ${r.id} skipped: ${r.error}`);
+          continue;
+        }
+        try {
+          const checked = checkReport(r.id, r.raw, r.pack, importedAt);
+          analysisReports.push(checked);
+          const kept = checked.judgements.filter((j) => j.status === 'kept').length;
+          log(`ANL  report ${r.id}: ${kept} judgement(s) kept, ${checked.judgements.length - kept} dropped, ${checked.forecasts.length} forecast(s), ${checked.problems.length} problem(s)`);
+        } catch (err) {
+          log(`ANL  report ${r.id} rejected: ${sanitizeError(err)}`);
+        }
+      }
+    } catch (err) {
+      analysisReports = [];
+      log(`ANL  analyst reports not read: ${sanitizeError(err)}`);
+    }
   }
 
   // Daily brief: once a day, after the snapshot is complete, so it reflects this run.
@@ -692,6 +726,13 @@ export async function runCollection(
       await store.putEvidence(evidence);
     } catch (err) {
       log(`EVP  evidence pack not written: ${sanitizeError(err)}`);
+    }
+  }
+  if (analysisReports.length) {
+    try {
+      await store.putAnalysis(mergeReports(analysisDoc, analysisReports, new Date(now()).toISOString()));
+    } catch (err) {
+      log(`ANL  analyst reports not written: ${sanitizeError(err)}`);
     }
   }
   // Radio guide (Phase 29): its own document, rewritten only when a part changed.

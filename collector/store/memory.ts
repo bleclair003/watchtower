@@ -1,5 +1,6 @@
 import type { SatellitesSnapshot } from '../../shared/domain/satellites.ts';
 import type { EvidenceDoc } from '../../shared/domain/analysis/evidencePack.ts';
+import type { AnalysisDoc } from '../../shared/domain/analysis/report.ts';
 import type { MetersSnapshot } from '../../shared/domain/meters/types.ts';
 import type { RadioGuide } from '../../shared/domain/shortwave.ts';
 import type { ShipTrafficDoc } from '../../shared/domain/shipTraffic.ts';
@@ -92,6 +93,13 @@ export class MemoryStore implements CollectorStore {
   evidence: EvidenceDoc | null = null;
   async putEvidence(d: EvidenceDoc) {
     this.evidence = structuredClone(d);
+  }
+  analysis: AnalysisDoc | null = null;
+  async getAnalysis() {
+    return this.analysis ? structuredClone(this.analysis) : null;
+  }
+  async putAnalysis(d: AnalysisDoc) {
+    this.analysis = structuredClone(d);
   }
   async getRadioGuide() {
     return this.radioGuide ? structuredClone(this.radioGuide) : null;

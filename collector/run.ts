@@ -15,6 +15,8 @@
  *
  * Exit codes: 0 = all sources OK · 2 = completed but ≥1 source failed · 1 = fatal error.
  */
+import { existsSync } from 'node:fs';
+import { gitAnalysisExchange, type AnalysisExchange } from './lib/analysisRepo.ts';
 import { parseArgs } from 'node:util';
 import { ADAPTERS } from './adapters/index.ts';
 import { runCollection } from './pipeline.ts';
@@ -74,6 +76,13 @@ async function main(): Promise<number> {
   else if (webhook && isDiscordWebhookUrl(webhook)) discordWebhookUrl = webhook;
   else if (webhook) console.error('DISCORD_WEBHOOK_URL is set but is not a Discord webhook URL — notifications disabled.');
   console.log(`Discord notifications: ${discordWebhookUrl ? 'configured' : 'not configured'}`);
+  // v0.89.0: the private analysis repository, cloned by the workflow (ANALYSIS_DIR). Absent → no exchange.
+  const analysisDir = process.env.ANALYSIS_DIR?.trim();
+  let analysis: AnalysisExchange | undefined;
+  if (analysisDir && !values['dry-run'] && existsSync(`${analysisDir}/.git`)) {
+    analysis = gitAnalysisExchange(analysisDir, { now: Date.now(), always: process.env.ANALYSIS_PUBLISH === 'always' });
+  }
+  console.log(`Analysis repository: ${analysis ? 'connected' : 'not connected'}`);
   const { run, reports, snapshot } = await runCollection(evaluateOnly ? [] : adapters, store, {
     trigger,
     mode: evaluateOnly ? 'evaluate-only' : 'collect',
@@ -84,6 +93,7 @@ async function main(): Promise<number> {
       hourUtc: Number.isInteger(Number(process.env.BRIEF_HOUR_UTC)) && process.env.BRIEF_HOUR_UTC?.trim() ? Number(process.env.BRIEF_HOUR_UTC) : undefined,
       force: process.env.FORCE_DAILY_BRIEF === '1',
     },
+    analysis,
     log: (m) => console.log(m),
   });
 

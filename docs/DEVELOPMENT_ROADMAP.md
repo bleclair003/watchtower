@@ -605,8 +605,10 @@ From the feature audit (category 6 items 1 and 6).
 
 ### Phase 47 — Analysis engine
 - [x] Evidence pack: every 6 h window of records, indicators, meters and hotspots with citable ids, counts against comparable earlier windows, meaningful absences, coverage gaps, independent-origin counts, selection rules (snapshots/evidence); ANALYSIS page — v0.88.0
-- [ ] Scheduled analyst report (Claude, on the owner's plan): judgements citing evidence ids, estimative-probability words with definitions, alternatives, what would weaken each; "nothing to infer" allowed
-- [ ] Traceability check: drop judgements citing unknown ids; flag (not drop) numbers, places and actors not found in the cited items
+- [x] Analyst report format, instructions (docs/ANALYST_PROMPT.md), import through a private repository and the AN0 panel — v0.89.0
+- [ ] Scheduled analyst report running (Claude cloud scheduled task, every 6 h): needs GitHub connected to the owner's Claude account
+- [x] Traceability check: drop judgements citing unknown ids; flag (not drop) numbers not found in the cited items — v0.89.0
+- [ ] Traceability check for places and actors (today: numbers only)
 - [ ] Forecast ledger: explicit forecasts (probability, observable outcome, deadline, resolution rule), scored automatically against a simple baseline
 - [ ] Continuity: claims ledger checked after a fresh assessment; revisions need new evidence
 - [ ] Backtest the method on past windows (quiet ones included) with Replay

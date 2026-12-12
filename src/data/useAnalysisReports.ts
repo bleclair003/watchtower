@@ -1,0 +1,82 @@
+import { useEffect, useMemo, useState } from 'react';
+import { COLLECTIONS } from '@shared/domain/snapshot';
+import type { EvidencePack } from '@shared/domain/analysis/evidencePack';
+import { ANALYSIS_DOC_ID, checkReport, unpackReports, type AnalysisDoc, type StoredReport } from '@shared/domain/analysis/report';
+import { useData } from '../state/DataContext';
+
+async function loadLive(): Promise<StoredReport[]> {
+  const [{ doc, getDoc }, { getFirebase }] = await Promise.all([import('firebase/firestore'), import('./firebaseClient')]);
+  const { db } = getFirebase();
+  const snap = await getDoc(doc(db, COLLECTIONS.snapshots, ANALYSIS_DOC_ID));
+  return snap.exists() ? unpackReports(snap.data() as AnalysisDoc) : [];
+}
+
+/** A simulated report over the demo pack, put through the same check as a real one. */
+export function demoReport(pack: EvidencePack): StoredReport {
+  const [a, b] = pack.items;
+  const written = pack.generatedAt;
+  const r = checkReport(
+    'demo',
+    {
+      format: 1,
+      writtenAt: written,
+      packGeneratedAt: pack.generatedAt,
+      model: 'simulated',
+      promptVersion: '1',
+      headline: '[SIMULATED] Activity is above its usual level in one region; nothing else stands out.',
+      nothingToInfer: false,
+      judgements: [
+        a && b
+          ? {
+              claim: '[SIMULATED] Two independent signals point to heightened activity in the same area.',
+              probability: 'likely',
+              evidenceIds: [a.id, b.id],
+              reasoning: '[SIMULATED] The items come from different origins and the count is above most comparable windows.',
+              alternatives: ['[SIMULATED] A scheduled exercise'],
+              weakenedBy: ['[SIMULATED] An exercise notice'],
+              watch: ['[SIMULATED] Navigation warnings for the area'],
+            }
+          : null,
+        { claim: '[SIMULATED] A claim citing an id that is not in the pack, dropped by the check.', probability: 'likely', evidenceIds: ['ev:invented'], reasoning: '[SIMULATED]' },
+      ].filter(Boolean),
+      forecasts: [],
+      regions: [],
+      gaps: ['[SIMULATED] Example gap: a source was down.'],
+      continuity: '',
+    },
+    pack,
+    written,
+  );
+  return { ...r, simulated: true };
+}
+
+/** v0.89.0: analyst reports (snapshots/analysis, 1 read per page visit); a simulated one in demo mode. */
+export function useAnalysisReports(pack: EvidencePack | null): { reports: StoredReport[]; loading: boolean; error: string | null } {
+  const data = useData();
+  const demo = data.mode === 'demo';
+  const [reports, setReports] = useState<StoredReport[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const demoReports = useMemo(() => (demo && pack ? [demoReport(pack)] : []), [demo, pack]);
+  useEffect(() => {
+    if (demo) return;
+    let live = true;
+    loadLive().then(
+      (r) => {
+        if (!live) return;
+        setReports(r);
+        setLoading(false);
+      },
+      (e: Error) => {
+        if (!live) return;
+        setLoading(false);
+        setError(`Analyst reports unavailable: ${e.message}`);
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [demo]);
+  if (demo) return { reports: demoReports, loading: false, error: null };
+  return { reports, loading, error };
+}

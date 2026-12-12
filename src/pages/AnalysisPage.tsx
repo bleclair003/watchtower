@@ -3,6 +3,8 @@ import { Download, ExternalLink } from 'lucide-react';
 import type { EvidenceItem, EvidenceKind, WindowStat } from '@shared/domain/analysis/evidencePack';
 import { getRegion } from '@shared/domain/regions';
 import { useEvidencePack } from '../data/useEvidencePack';
+import { useAnalysisReports } from '../data/useAnalysisReports';
+import { PROBABILITY_SCALE, type StoredReport } from '@shared/domain/analysis/report';
 import { formatAge, formatUtc } from '../lib/time';
 import { safeExternalUrl } from '../lib/sanitize';
 import { Panel } from '../components/ui/Panel';
@@ -60,9 +62,90 @@ function Item({ it, now }: { it: EvidenceItem; now: number }) {
   );
 }
 
-/** Analysis (v0.88.0): the evidence pack the scheduled analyst report will reason over. */
+function Report({ r, now }: { r: StoredReport; now: number }) {
+  const kept = r.judgements.filter((j) => j.status === 'kept');
+  const dropped = r.judgements.filter((j) => j.status === 'dropped');
+  const cite = (ids: string[]) =>
+    ids.map((id) => {
+      const c = r.cited[id];
+      const url = c?.url ? safeExternalUrl(c.url) : null;
+      return (
+        <li key={id} className="text-wt-fg-muted">
+          <code className="text-wt-fg-dim">{id}</code> {c ? c.text : '(not in the pack)'}
+          {url && (
+            <a href={url} target="_blank" rel="noopener noreferrer nofollow" className="ml-1 inline-flex items-center text-wt-info" aria-label="Open the source">
+              <ExternalLink size={9} aria-hidden />
+            </a>
+          )}
+        </li>
+      );
+    });
+  return (
+    <article className="space-y-1" aria-label={`Analyst report ${r.id}`}>
+      <p className="font-semibold">{r.headline || '(no headline)'}</p>
+      <p className="text-2xs text-wt-fg-dim">
+        Written {formatAge(r.writtenAt, now)} ago ({formatUtc(r.writtenAt)}) · evidence pack of {r.packGeneratedAt ? formatUtc(r.packGeneratedAt) : 'unknown time'} · {r.model} · prompt v{r.promptVersion}
+      </p>
+      {r.nothingToInfer && <p className="text-wt-fg-muted">The analyst found nothing to infer beyond what the evidence items already say.</p>}
+      {kept.map((j, i) => (
+        <section key={i} className="border-l-2 border-wt-line-strong pl-2">
+          <p>
+            {j.probability && <Tag tone="info">{j.probability}</Tag>} {j.claim}
+          </p>
+          {j.reasoning && <p className="text-wt-fg-muted">{j.reasoning}</p>}
+          {j.flags.length > 0 && <p className="text-wt-warn">{j.flags.join(' ')}</p>}
+          <details>
+            <summary className="cursor-pointer text-wt-fg-dim">Evidence ({j.evidenceIds.length}), alternatives and what to watch</summary>
+            <ul>{cite(j.evidenceIds)}</ul>
+            {j.alternatives.length > 0 && <p className="text-wt-fg-muted">Other explanations: {j.alternatives.join('; ')}</p>}
+            {j.weakenedBy.length > 0 && <p className="text-wt-fg-muted">Weakened by: {j.weakenedBy.join('; ')}</p>}
+            {j.watch.length > 0 && <p className="text-wt-fg-muted">Watch: {j.watch.join('; ')}</p>}
+          </details>
+        </section>
+      ))}
+      {r.forecasts.length > 0 && (
+        <section>
+          <h3 className="text-wt-fg-dim">FORECASTS</h3>
+          <ul>
+            {r.forecasts.map((f, i) => (
+              <li key={i}>
+                <span className="tabular-nums">{Math.round(f.probability * 100)}%</span> {f.statement} — by {formatUtc(f.deadline)}. <span className="text-wt-fg-muted">Resolves yes if: {f.resolution}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {r.regions.length > 0 && (
+        <p className="text-wt-fg-muted">
+          {r.regions.map((x) => `${regionName(x.regionId)}: ${x.status}`).join(' · ')}
+        </p>
+      )}
+      {r.gaps.length > 0 && <p className="text-wt-fg-muted">Gaps: {r.gaps.join('; ')}</p>}
+      {r.continuity && <p className="text-wt-fg-muted">Since the last report: {r.continuity}</p>}
+      {(dropped.length > 0 || r.problems.length > 0) && (
+        <details>
+          <summary className="cursor-pointer text-wt-warn">Removed by the check ({dropped.length} judgement(s), {r.problems.length} note(s))</summary>
+          <ul className="text-wt-fg-muted">
+            {r.problems.map((p) => (
+              <li key={p}>{p}</li>
+            ))}
+            {dropped.map((j, i) => (
+              <li key={i}>
+                Dropped: {j.claim} — {j.flags.join(' ')}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </article>
+  );
+}
+
+/** Analysis (v0.88.0): the evidence pack; v0.89.0: the scheduled analyst's reports, checked against it. */
 export default function AnalysisPage() {
   const { pack, simulated, loading, error } = useEvidencePack();
+  const reports = useAnalysisReports(pack);
+  const [shown, setShown] = useState(0);
   const [now] = useState(() => Date.now());
   useEffect(() => {
     document.title = 'WATCHTOWER // ANALYSIS';
@@ -84,6 +167,33 @@ export default function AnalysisPage() {
 
   return (
     <div className="grid min-h-0 flex-1 auto-rows-min gap-2 overflow-y-auto p-2 text-xs">
+      <Panel title="Analyst report" designator="AN0" actions={reports.reports[shown]?.simulated ? <Tag tone="warn">SIMULATED</Tag> : <Tag tone="muted">MACHINE INFERENCE</Tag>} bodyClassName="p-2 space-y-1">
+        {reports.loading && <p className="text-wt-fg-dim">Loading…</p>}
+        {reports.error && <p className="text-wt-warn">{reports.error}</p>}
+        {!reports.loading && !reports.error && !reports.reports.length && (
+          <p className="text-wt-fg-dim">No analyst report yet. A scheduled Claude session writes one every 6 hours from the evidence pack below; the next collection run imports it.</p>
+        )}
+        {reports.reports.length > 1 && (
+          <label className="flex items-center gap-1 text-2xs text-wt-fg-dim">
+            Report
+            <select value={shown} onChange={(e) => setShown(Number(e.target.value))} className="border border-wt-line-strong bg-transparent px-1">
+              {reports.reports.map((r, i) => (
+                <option key={r.id} value={i}>
+                  {formatUtc(r.writtenAt)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {reports.reports[shown] && <Report r={reports.reports[shown]} now={now} />}
+        <details>
+          <summary className="cursor-pointer text-2xs text-wt-fg-dim">How to read this</summary>
+          <p className="text-wt-fg-muted">
+            Written by an AI model from the evidence pack alone, then checked by WATCHTOWER: a judgement that cites no evidence, or an id that is not in the pack, is removed; a number not found in the cited items is flagged. The check
+            proves each claim points at real evidence, not that the claim is right. Probability words: {PROBABILITY_SCALE.map((p) => `${p.word} ${p.range}`).join(', ')}.
+          </p>
+        </details>
+      </Panel>
       <Panel
         title="Analysis — evidence pack"
         designator="AN"
@@ -108,7 +218,7 @@ export default function AnalysisPage() {
             </p>
             <p className="text-wt-fg-muted">
               This is what the scheduled analyst report will reason over: the records, indicators, meters and hotspots of the window, each with a citable id, plus counts against comparable earlier windows and what the
-              sources could not see. The analyst report itself is not set up yet. {pack.note}
+              sources could not see. {pack.note}
             </p>
             <details>
               <summary className="cursor-pointer text-wt-fg-dim">How items were chosen{omitted.length ? ` (left out by the per-kind limits or the size cap: ${omitted.map(([k, n]) => `${n} ${k}`).join(', ')})` : ''}</summary>

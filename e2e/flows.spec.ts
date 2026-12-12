@@ -429,3 +429,13 @@ test('analysis: the evidence pack lists coverage, comparisons and citable items 
   await expect(items.getByText(/^ev:demo/).first()).toBeVisible();
   expect(problems).toEqual([]);
 });
+
+test('analysis: a simulated analyst report shows checked judgements and what the check removed', async ({ page, problems }) => {
+  await openModule(page, '/analysis', 'ANALYSIS');
+  const report = page.getByRole('region', { name: 'Analyst report' });
+  await expect(report.getByText('[SIMULATED] Two independent signals', { exact: false })).toBeVisible();
+  await expect(report.getByText('likely', { exact: true })).toBeVisible();
+  await report.getByText(/Removed by the check/).click();
+  await expect(report.getByText(/Cites ids not in the evidence pack: ev:invented/)).toBeVisible();
+  expect(problems).toEqual([]);
+});

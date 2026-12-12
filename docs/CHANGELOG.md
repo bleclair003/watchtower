@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.89.0] — 2026-12-12 — Analyst reports: format, check and import (Phase 47)
+
+### Added
+- **Analyst reports.** A scheduled Claude session (on the owner's plan) will read the evidence pack and write a report: judgements that cite evidence ids, with an estimative-probability word, reasoning, other explanations, what would weaken each and what to watch; optional forecasts; region notes; gaps; and how the view changed since the last report. "Nothing to infer" is an allowed answer. Instructions: `docs/ANALYST_PROMPT.md` (prompt version 1).
+- **Traceability check** (`shared/domain/analysis/report.ts`). Before the app shows a report, the collector drops judgements that cite no evidence or an id not in the pack they were written from, flags numbers that appear in none of the cited items, and drops forecasts without a probability, an observable outcome, a resolution rule and a deadline within 30 days. Every field is length-capped and shown as plain text. The check proves claims point at real evidence, not that they are right.
+- **Exchange through a private repository.** The workflow opens a private GitHub repository with a write deploy key (Actions secret `ANALYSIS_DEPLOY_KEY`). On runs in UTC hours 0, 6, 12 and 18 (and every manual run) the collector publishes the evidence pack there (kept 7 days); every run imports new reports from it, from the default branch or any branch a session pushed to, into `snapshots/analysis` (latest 20). Nothing from the repository is printed in the public run log, only counts. The database key never leaves GitHub Actions.
+- **ANALYSIS page:** an AN0 "Analyst report" panel above the evidence pack: headline, kept judgements with their cited items and links, forecasts, gaps, continuity, a "Removed by the check" list, and the probability scale. Labelled MACHINE INFERENCE. Demo mode shows a simulated report put through the same check.
+
+### Notes
+- **Not running yet:** the scheduled Claude task needs GitHub connected to the owner's Claude account so the cloud session can open the private repository. Until then the panel says no report exists.
+- Not yet built: forecast scoring, the claims ledger beyond the previous report, backtesting, longer base rates.
+
 ## [0.88.0] — 2026-12-12 — Evidence pack and ANALYSIS page (Phase 47)
 
 ### Added
