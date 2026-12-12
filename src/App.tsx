@@ -46,6 +46,7 @@ const DossierPage = lazyPage(() => import('./pages/DossierPage'));
 const SitrepPage = lazyPage(() => import('./pages/SitrepPage'));
 const ReplayPage = lazyPage(() => import('./pages/ReplayPage'));
 const SignalLabPage = lazyPage(() => import('./pages/SignalLabPage'));
+const AnalysisPage = lazyPage(() => import('./pages/AnalysisPage'));
 const UsersPage = lazyPage(() => import('./pages/UsersPage'));
 const MetersPage = lazyPage(() => import('./pages/MetersPage'));
 const RegionsPage = lazyPage(() => import('./pages/RegionsPage'));
@@ -104,6 +105,7 @@ export default function App() {
                       <Route path="radio" element={page(<RadioPage />)} />
                       <Route path="replay" element={page(<ReplayPage />)} />
                       <Route path="signal-lab" element={page(<SignalLabPage />)} />
+                      <Route path="analysis" element={page(<AnalysisPage />)} />
                       <Route path="users" element={page(<UsersPage />)} />
                       <Route path="meters" element={page(<MetersPage />)} />
                       <Route path="regions" element={page(<RegionsPage />)} />

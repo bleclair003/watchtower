@@ -13,6 +13,7 @@ import { computeInfrastructure } from '../shared/domain/infraProximity.ts';
 import { computeActors, packRegistry, unpackRegistry } from '../shared/domain/actorsTrack.ts';
 import { sourceCadence } from '../shared/domain/quietSources.ts';
 import { computeMeters } from '../shared/domain/meters/index.ts';
+import { buildEvidencePack, packEvidence, type EvidenceDoc } from '../shared/domain/analysis/evidencePack.ts';
 import type { HolidayCounts } from '../shared/domain/meters/util.ts';
 import type { MetersSnapshot } from '../shared/domain/meters/types.ts';
 import { appendLong, leadLag, type HistoryPoint } from '../shared/domain/meters/history.ts';
@@ -637,6 +638,16 @@ export async function runCollection(
     log(`MTR  meters not computed: ${sanitizeError(err)}`);
   }
 
+  // Evidence pack (v0.88.0): what the last 6 h show, with comparisons and coverage, for the analyst report.
+  let evidence: EvidenceDoc | null = null;
+  try {
+    evidence = packEvidence(buildEvidencePack({ now: now(), events: loaded, snapshot, meters }));
+    const p = JSON.parse(evidence.packed) as { items: unknown[]; windowStats: unknown[]; absences: unknown[] };
+    log(`EVP  evidence pack: ${p.items.length} items · ${p.windowStats.length} window counts · ${p.absences.length} absences · ${evidence.chars.toLocaleString('en-US')} chars`);
+  } catch (err) {
+    log(`EVP  evidence pack not built: ${sanitizeError(err)}`);
+  }
+
   // Daily brief: once a day, after the snapshot is complete, so it reflects this run.
   // Only when the caller configures it (the collector CLI always does; unit tests opt in).
   if (opts.mode !== 'evaluate-only' && opts.brief) {
@@ -674,6 +685,13 @@ export async function runCollection(
       if (holidayCounts) await store.putCollectorState(HOLIDAY_COUNTS_KEY, { packed: JSON.stringify(holidayCounts), updatedAt: run.finishedAt });
     } catch (err) {
       log(`MTR  meters not written: ${sanitizeError(err)}`);
+    }
+  }
+  if (evidence && opts.mode !== 'evaluate-only') {
+    try {
+      await store.putEvidence(evidence);
+    } catch (err) {
+      log(`EVP  evidence pack not written: ${sanitizeError(err)}`);
     }
   }
   // Radio guide (Phase 29): its own document, rewritten only when a part changed.

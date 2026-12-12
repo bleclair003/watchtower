@@ -419,3 +419,13 @@ test('feed: satellite overpasses for a located record (simulated)', async ({ pag
   await expect(list).toContainText(/within 500 km of the point/);
   expect(problems).toEqual([]);
 });
+
+test('analysis: the evidence pack lists coverage, comparisons and citable items (simulated)', async ({ page, problems }) => {
+  await openModule(page, '/analysis', 'ANALYSIS');
+  await expect(page.getByText('SIMULATED', { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('region', { name: /Coverage/ })).toBeVisible();
+  await expect(page.getByRole('table', { name: 'Counts against comparable windows' })).toBeVisible();
+  const items = page.getByRole('region', { name: 'Evidence items' });
+  await expect(items.getByText(/^ev:demo/).first()).toBeVisible();
+  expect(problems).toEqual([]);
+});

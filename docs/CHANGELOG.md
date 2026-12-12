@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.88.0] — 2026-12-12 — Evidence pack and ANALYSIS page (Phase 47)
+
+### Added
+- **Evidence pack.** Every collection run now builds a compact package of what the last 6 hours show, stored as `snapshots/evidence`. It is what the scheduled analyst report will reason over:
+  - Stories, reports, grouped tracking records, indicators, the regional activity index, meters at level 3 or higher, convergence hotspots and flagged infrastructure. Each item has a citable id, source, time, and is labelled *observed* (a source reported it) or *derived* (WATCHTOWER computed it).
+  - **Counts against comparable windows:** records per region and signal compared with every earlier 6-hour window (about 89 on live data), giving the usual count, the 90th percentile, the percentile of this window, and how many windows stand behind the comparison. Under 8 earlier windows means no comparison.
+  - **Meaningful absences:** signals usually reported in a region (median 3 or more) that are missing now, listed only when the sources that usually report them are working.
+  - **Coverage:** failing sources (known outages marked), quiet sources and indicator coverage per region, so an outage is not read as calm.
+  - **Independent origins:** stories say how many independent origins stand behind them, so outlets repeating one agency count once.
+  - **Selection rules** and anything left out by the limits are recorded. Source text is marked as untrusted data.
+  - No user data: no watchlists, alert rules or watch areas.
+- **ANALYSIS page.** Shows the pack: coverage, the comparison table, absences and every evidence item with its id and link. A JSON download lets you take the pack elsewhere.
+
+### Notes
+- On live data the pack is about 55,000 characters (roughly 14,000 tokens) and takes about 3 seconds to build from the records the run already loads. It costs one more document write per run, and the page costs one read per visit.
+- Comparisons use the stored history, about 22 days today, and do not adjust for time of day or weekday.
+- The design was reviewed with Codex: separate forecasts from indicators to watch, treat checks as traceability rather than truth, show denominators and coverage, and record selection. No unresolved disagreements.
+
+### Not done
+- The scheduled analyst report itself (next), the forecast ledger and backtesting.
+
 ## [0.87.3] — 2026-12-12 — Aircraft records follow the AIR layer
 
 ### Fixed

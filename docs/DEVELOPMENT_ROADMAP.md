@@ -602,6 +602,15 @@ From the feature audit (category 6 items 1 and 6).
 - [x] ODIN power outages marked unavailable (known outage): odin.ornl.gov 404s on every path since 2026-12-10 — v0.87.1
 - [x] Ship-tracking records on the GOC map follow the SANCTIONED and SHIPS layers instead of always showing — v0.87.2
 - [x] Military aircraft sightings and flight patterns on the GOC map follow the AIR layer — v0.87.3
+
+### Phase 47 — Analysis engine
+- [x] Evidence pack: every 6 h window of records, indicators, meters and hotspots with citable ids, counts against comparable earlier windows, meaningful absences, coverage gaps, independent-origin counts, selection rules (snapshots/evidence); ANALYSIS page — v0.88.0
+- [ ] Scheduled analyst report (Claude, on the owner's plan): judgements citing evidence ids, estimative-probability words with definitions, alternatives, what would weaken each; "nothing to infer" allowed
+- [ ] Traceability check: drop judgements citing unknown ids; flag (not drop) numbers, places and actors not found in the cited items
+- [ ] Forecast ledger: explicit forecasts (probability, observable outcome, deadline, resolution rule), scored automatically against a simple baseline
+- [ ] Continuity: claims ledger checked after a fresh assessment; revisions need new evidence
+- [ ] Backtest the method on past windows (quiet ones included) with Replay
+- [ ] Base rates per region and signal from longer history (today: about 22 days)
 - [ ] ODIN: remove the known-outage mark when it answers again, or drop the source if it has moved for good
 - [ ] UN consolidated list itself: un.org terms allow personal, non-commercial use but no compiling or derivative works; not read directly
 - [ ] Germany's travel advice: its open-data terms ask users to take the advice over in full and to write to the ministry first, accepting the terms; not built

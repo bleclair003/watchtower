@@ -25,6 +25,7 @@ const NAV: NavItem[] = [
   { to: '/meters', label: 'METERS' },
   { to: '/alerts', label: 'ALERTS' },
   { to: '/dossiers', label: 'DOSSIERS' },
+  { to: '/analysis', label: 'ANALYSIS' },
   { to: '/sitrep', label: 'SITREP' },
   { to: '/radio', label: 'RADIO' },
   { to: '/replay', label: 'REPLAY' },

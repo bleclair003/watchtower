@@ -1,4 +1,5 @@
 import type { SatellitesSnapshot } from '../../shared/domain/satellites.ts';
+import type { EvidenceDoc } from '../../shared/domain/analysis/evidencePack.ts';
 import type { MetersSnapshot } from '../../shared/domain/meters/types.ts';
 import type { RadioGuide } from '../../shared/domain/shortwave.ts';
 import type { ShipTrafficDoc } from '../../shared/domain/shipTraffic.ts';
@@ -51,6 +52,8 @@ export interface CollectorStore {
   /** v0.75.0: tanker and cargo traffic for the map (snapshots/ships). */
   putShipTraffic(d: ShipTrafficDoc): Promise<void>;
   putSatellites(d: SatellitesSnapshot): Promise<void>;
+  /** v0.88.0: the evidence pack (snapshots/evidence). */
+  putEvidence(d: EvidenceDoc): Promise<void>;
   putRadioGuide(g: RadioGuide): Promise<void>;
   /** Stored events by id (missing ids are omitted). Used only for revisable sources. */
   getEvents(ids: string[]): Promise<IntelligenceEvent[]>;
