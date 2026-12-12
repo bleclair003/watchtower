@@ -15,6 +15,7 @@ import { sourceCadence } from '../shared/domain/quietSources.ts';
 import { computeMeters } from '../shared/domain/meters/index.ts';
 import { buildEvidencePack, packEvidence, type EvidenceDoc } from '../shared/domain/analysis/evidencePack.ts';
 import { checkReport, mergeReports, type StoredReport } from '../shared/domain/analysis/report.ts';
+import { ledgerEntry, packLedger, resolveLedger, scoreLedger, unpackLedger, type ForecastDoc } from '../shared/domain/analysis/forecasts.ts';
 import type { AnalysisExchange } from './lib/analysisRepo.ts';
 import type { HolidayCounts } from '../shared/domain/meters/util.ts';
 import type { MetersSnapshot } from '../shared/domain/meters/types.ts';
@@ -658,6 +659,7 @@ export async function runCollection(
   }
   // Analyst reports (v0.89.0): new reports in the analysis repository are checked against the pack they cite.
   let analysisDoc: Awaited<ReturnType<CollectorStore['getAnalysis']>> = null;
+  let forecastDoc: ForecastDoc | null = null;
   if (opts.analysis && opts.mode !== 'evaluate-only') {
     try {
       analysisDoc = await store.getAnalysis();
@@ -679,6 +681,31 @@ export async function runCollection(
     } catch (err) {
       analysisReports = [];
       log(`ANL  analyst reports not read: ${sanitizeError(err)}`);
+    }
+    // Forecast ledger (v0.90.0): add checkable forecasts from new reports, resolve open ones, score.
+    try {
+      const ledger = unpackLedger(await store.getForecasts());
+      const known = new Set(ledger.map((e) => e.id));
+      const historyStart = loaded.reduce((m, e) => Math.min(m, Date.parse(e.collectedAt)), now());
+      let added = 0;
+      for (const r of analysisReports) {
+        r.forecasts.forEach((f, i) => {
+          if (!f.check || known.has(`${r.id}#${i}`)) return;
+          ledger.push(ledgerEntry(r.id, i, { statement: f.statement, probability: f.probability, deadline: f.deadline, check: f.check }, r.writtenAt, loaded, historyStart));
+          added++;
+        });
+      }
+      const before = ledger.map((e) => `${e.status}${e.observed}`).join();
+      const resolved = resolveLedger(ledger, loaded, now());
+      const card = scoreLedger(ledger);
+      if (added || resolved.length || before !== ledger.map((e) => `${e.status}${e.observed}`).join()) forecastDoc = packLedger(ledger, new Date(now()).toISOString());
+      opts.analysis.publishLedger({ updatedAt: new Date(now()).toISOString(), scorecard: card, entries: ledger });
+      log(
+        `FCT  forecasts: ${added} added · ${resolved.length} resolved · ${card.open} open · ${card.resolved} resolved in all${card.skill !== null ? ` · skill ${card.skill} over ${card.withBaseline}` : ''}`,
+      );
+    } catch (err) {
+      forecastDoc = null;
+      log(`FCT  forecast ledger not updated: ${sanitizeError(err)}`);
     }
   }
 
@@ -733,6 +760,13 @@ export async function runCollection(
       await store.putAnalysis(mergeReports(analysisDoc, analysisReports, new Date(now()).toISOString()));
     } catch (err) {
       log(`ANL  analyst reports not written: ${sanitizeError(err)}`);
+    }
+  }
+  if (forecastDoc) {
+    try {
+      await store.putForecasts(forecastDoc);
+    } catch (err) {
+      log(`FCT  forecast ledger not written: ${sanitizeError(err)}`);
     }
   }
   // Radio guide (Phase 29): its own document, rewritten only when a part changed.

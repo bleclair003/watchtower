@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { COLLECTIONS } from '@shared/domain/snapshot';
 import type { EvidencePack } from '@shared/domain/analysis/evidencePack';
 import { ANALYSIS_DOC_ID, checkReport, unpackReports, type AnalysisDoc, type StoredReport } from '@shared/domain/analysis/report';
+import { FORECASTS_DOC_ID, scoreLedger, unpackLedger, type ForecastDoc, type LedgerEntry, type Scorecard } from '@shared/domain/analysis/forecasts';
 import { useData } from '../state/DataContext';
 
 async function loadLive(): Promise<StoredReport[]> {
@@ -79,4 +80,42 @@ export function useAnalysisReports(pack: EvidencePack | null): { reports: Stored
   }, [demo]);
   if (demo) return { reports: demoReports, loading: false, error: null };
   return { reports, loading, error };
+}
+
+/** A simulated ledger for demo mode: two resolved forecasts and one open. */
+function demoLedger(now: number): LedgerEntry[] {
+  const iso = (h: number) => new Date(now + h * 3_600_000).toISOString();
+  const check = { kind: 'count' as const, regionId: 'red-sea', signal: 'maritime-incident', atLeast: 2 };
+  return [
+    { id: 'demo#2', reportId: 'demo', statement: '[SIMULATED] Two or more maritime incidents reported in the region within 48 hours.', probability: 0.6, check, writtenAt: iso(-6), deadline: iso(42), baseRate: 0.35, baseWindows: 60, status: 'open', observed: 1 },
+    { id: 'demo#1', reportId: 'demo', statement: '[SIMULATED] A further incident is reported within 24 hours.', probability: 0.7, check: { ...check, atLeast: 1 }, writtenAt: iso(-60), deadline: iso(-36), baseRate: 0.5, baseWindows: 70, status: 'yes', observed: 2, resolvedAt: iso(-50) },
+    { id: 'demo#0', reportId: 'demo', statement: '[SIMULATED] Five or more incidents within 24 hours.', probability: 0.2, check: { ...check, atLeast: 5 }, writtenAt: iso(-90), deadline: iso(-66), baseRate: 0.05, baseWindows: 70, status: 'no', observed: 1, resolvedAt: iso(-60) },
+  ];
+}
+
+/** v0.90.0: the forecast ledger (snapshots/forecasts, 1 read per page visit). */
+export function useForecastLedger(): { entries: LedgerEntry[]; card: Scorecard | null; simulated: boolean; error: string | null } {
+  const data = useData();
+  const demo = data.mode === 'demo';
+  const [entries, setEntries] = useState<LedgerEntry[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [demoEntries] = useState(() => (demo ? demoLedger(Date.now()) : []));
+  useEffect(() => {
+    if (demo) return;
+    let live = true;
+    (async () => {
+      const [{ doc, getDoc }, { getFirebase }] = await Promise.all([import('firebase/firestore'), import('./firebaseClient')]);
+      const snap = await getDoc(doc(getFirebase().db, COLLECTIONS.snapshots, FORECASTS_DOC_ID));
+      return snap.exists() ? unpackLedger(snap.data() as ForecastDoc) : [];
+    })().then(
+      (e) => live && setEntries(e),
+      (e: Error) => live && setError(`Forecast ledger unavailable: ${e.message}`),
+    );
+    return () => {
+      live = false;
+    };
+  }, [demo]);
+  const list = demo ? demoEntries : entries;
+  const card = useMemo(() => (list.length ? scoreLedger(list) : null), [list]);
+  return { entries: list, card, simulated: demo, error: demo ? null : error };
 }

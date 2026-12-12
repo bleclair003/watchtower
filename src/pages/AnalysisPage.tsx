@@ -3,7 +3,8 @@ import { Download, ExternalLink } from 'lucide-react';
 import type { EvidenceItem, EvidenceKind, WindowStat } from '@shared/domain/analysis/evidencePack';
 import { getRegion } from '@shared/domain/regions';
 import { useEvidencePack } from '../data/useEvidencePack';
-import { useAnalysisReports } from '../data/useAnalysisReports';
+import { useAnalysisReports, useForecastLedger } from '../data/useAnalysisReports';
+import type { LedgerEntry } from '@shared/domain/analysis/forecasts';
 import { PROBABILITY_SCALE, type StoredReport } from '@shared/domain/analysis/report';
 import { formatAge, formatUtc } from '../lib/time';
 import { safeExternalUrl } from '../lib/sanitize';
@@ -109,7 +110,10 @@ function Report({ r, now }: { r: StoredReport; now: number }) {
           <ul>
             {r.forecasts.map((f, i) => (
               <li key={i}>
-                <span className="tabular-nums">{Math.round(f.probability * 100)}%</span> {f.statement} — by {formatUtc(f.deadline)}. <span className="text-wt-fg-muted">Resolves yes if: {f.resolution}</span>
+                <span className="tabular-nums">{Math.round(f.probability * 100)}%</span> {f.statement} — by {formatUtc(f.deadline)}. <span className="text-wt-fg-muted">Resolves yes if: {f.resolution}</span>{' '}
+                <Tag tone={f.check ? 'info' : 'muted'} title={f.check ? `At least ${f.check.atLeast} × ${f.check.signal} in ${regionName(f.check.regionId)}` : 'No machine-checkable condition'}>
+                  {f.check ? 'scored' : 'not scored'}
+                </Tag>
               </li>
             ))}
           </ul>
@@ -141,10 +145,34 @@ function Report({ r, now }: { r: StoredReport; now: number }) {
   );
 }
 
-/** Analysis (v0.88.0): the evidence pack; v0.89.0: the scheduled analyst's reports, checked against it. */
+const pct = (p: number | null) => (p === null ? '—' : `${Math.round(p * 100)}%`);
+const STATUS_TONE = { open: 'muted', yes: 'info', no: 'warn' } as const;
+
+function ForecastRow({ e }: { e: LedgerEntry }) {
+  return (
+    <tr className="border-t border-wt-line/60 align-top">
+      <td className="px-1">{e.statement}</td>
+      <td className="px-1 text-right tabular-nums">{pct(e.probability)}</td>
+      <td className="px-1 text-right tabular-nums text-wt-fg-muted" title={e.baseRate === null ? `Only ${e.baseWindows} comparable periods` : `${e.baseWindows} comparable periods`}>
+        {pct(e.baseRate)}
+      </td>
+      <td className="px-1 whitespace-nowrap">
+        ≥{e.check.atLeast} {e.check.signal} · {regionName(e.check.regionId)}
+      </td>
+      <td className="px-1 text-right tabular-nums">{e.observed}</td>
+      <td className="px-1 whitespace-nowrap">{formatUtc(e.deadline)}</td>
+      <td className="px-1">
+        <Tag tone={STATUS_TONE[e.status]}>{e.status}</Tag>
+      </td>
+    </tr>
+  );
+}
+
+/** Analysis (v0.88.0): the evidence pack; v0.89.0: the scheduled analyst's reports, checked against it; v0.90.0: forecast scores. */
 export default function AnalysisPage() {
   const { pack, simulated, loading, error } = useEvidencePack();
   const reports = useAnalysisReports(pack);
+  const ledger = useForecastLedger();
   const [shown, setShown] = useState(0);
   const [now] = useState(() => Date.now());
   useEffect(() => {
@@ -230,6 +258,52 @@ export default function AnalysisPage() {
             </details>
           </>
         )}
+      </Panel>
+
+      <Panel title="Forecast track record" designator="AN0F" actions={ledger.simulated ? <Tag tone="warn">SIMULATED</Tag> : undefined} bodyClassName="p-2 space-y-1">
+        {ledger.error && <p className="text-wt-warn">{ledger.error}</p>}
+        {!ledger.error && !ledger.entries.length && <p className="text-wt-fg-dim">No scored forecasts yet. Forecasts with a machine-checkable condition are resolved from the records and scored here.</p>}
+        {ledger.card && (
+          <p>
+            {ledger.card.resolved} resolved ({ledger.card.yes} yes) · {ledger.card.open} open
+            {ledger.card.brierAnalyst !== null && (
+              <>
+                {' '}
+                · Brier score {ledger.card.brierAnalyst} against {ledger.card.brierBaseline} for the baseline over {ledger.card.withBaseline}
+                {ledger.card.skill !== null && <> · skill {ledger.card.skill > 0 ? '+' : ''}{ledger.card.skill}</>}
+              </>
+            )}
+            {ledger.card.resolved > 0 && ledger.card.resolved < 20 && <span className="text-wt-warn"> · too few resolved forecasts for a reliable score</span>}
+          </p>
+        )}
+        {ledger.entries.length > 0 && (
+          <table className="w-full text-2xs" aria-label="Forecast ledger">
+            <thead className="text-wt-fg-dim">
+              <tr>
+                <th className="px-1 text-left">FORECAST</th>
+                <th className="px-1 text-right">P</th>
+                <th className="px-1 text-right">BASELINE</th>
+                <th className="px-1 text-left">CONDITION</th>
+                <th className="px-1 text-right">SEEN</th>
+                <th className="px-1 text-left">DEADLINE</th>
+                <th className="px-1 text-left">OUTCOME</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ledger.entries.map((e) => (
+                <ForecastRow key={e.id} e={e} />
+              ))}
+            </tbody>
+          </table>
+        )}
+        <details>
+          <summary className="cursor-pointer text-2xs text-wt-fg-dim">How scoring works</summary>
+          <p className="text-wt-fg-muted">
+            A scored forecast names a condition WATCHTOWER can check: at least N records of one signal in one region between the report and the deadline (within 7 days). It resolves yes as soon as the count is reached, and no 6 hours
+            after the deadline. The baseline is how often the same condition held in earlier periods of the same length. The Brier score is the average squared error of the probabilities (0 is perfect; always saying 50% scores 0.25).
+            Skill above 0 means the analyst beat the baseline. The condition counts records, so a gap in a source can decide a forecast.
+          </p>
+        </details>
       </Panel>
 
       {pack && (

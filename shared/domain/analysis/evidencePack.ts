@@ -118,7 +118,7 @@ const clip = (s: string | null | undefined, n: number) => {
   const t = (s ?? '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
   return t.length > n ? `${t.slice(0, n - 1)}…` : t;
 };
-const timeOf = (e: IntelligenceEvent) => Date.parse(e.publishedAt ?? e.collectedAt);
+export const timeOf = (e: IntelligenceEvent) => Date.parse(e.publishedAt ?? e.collectedAt);
 const sourceName = (id: string) => getSource(id)?.name ?? id;
 /** Signal key for counting: the record's subtype where it has one, else its category. */
 export const signalOf = (e: IntelligenceEvent): string => {

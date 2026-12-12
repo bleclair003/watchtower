@@ -609,7 +609,9 @@ From the feature audit (category 6 items 1 and 6).
 - [x] Scheduled analyst report running (Claude cloud scheduled task, Opus 5.5, 00:40/06:40/12:40/18:40 UTC, no connectors) — 2026-12-12
 - [x] Traceability check: drop judgements citing unknown ids; flag (not drop) numbers not found in the cited items — v0.89.0
 - [ ] Traceability check for places and actors (today: numbers only)
-- [ ] Forecast ledger: explicit forecasts (probability, observable outcome, deadline, resolution rule), scored automatically against a simple baseline
+- [x] Forecast ledger: count-condition forecasts resolved from the records and scored (Brier) against a history baseline; AN0F panel; ledger fed back to the analyst — v0.90.0
+- [ ] Scored forecasts on meter levels and indicator states (today: record counts only)
+- [ ] Calibration chart once about 50 forecasts have resolved
 - [ ] Continuity: claims ledger checked after a fresh assessment; revisions need new evidence
 - [ ] Backtest the method on past windows (quiet ones included) with Replay
 - [ ] Base rates per region and signal from longer history (today: about 22 days)

@@ -7,6 +7,7 @@ import { SHIPS_DOC_ID, type ShipTrafficDoc } from '../../shared/domain/shipTraff
 import { SATELLITES_DOC_ID, type SatellitesSnapshot } from '../../shared/domain/satellites.ts';
 import { EVIDENCE_DOC_ID, type EvidenceDoc } from '../../shared/domain/analysis/evidencePack.ts';
 import { ANALYSIS_DOC_ID, type AnalysisDoc } from '../../shared/domain/analysis/report.ts';
+import { FORECASTS_DOC_ID, type ForecastDoc } from '../../shared/domain/analysis/forecasts.ts';
 import { RADIO_GUIDE_DOC_ID, METERS_DOC_ID, COLLECTIONS, LAYERS_DOC_ID, SNAPSHOT_DOC_ID, joinSnapshot, splitSnapshot, type DashboardSnapshot, type LayersSnapshot } from '../../shared/domain/snapshot.ts';
 import type { IndicatorTransition, ScoreHistoryPoint } from '../../shared/domain/indicators/types.ts';
 import type { AlertRecord } from '../../shared/domain/alerts/types.ts';
@@ -279,6 +280,14 @@ export class FirestoreStore implements CollectorStore {
   }
   async putAnalysis(d: AnalysisDoc) {
     await this.db.collection(COLLECTIONS.snapshots).doc(ANALYSIS_DOC_ID).set(d);
+  }
+  async getForecasts() {
+    const snap = await this.db.collection(COLLECTIONS.snapshots).doc(FORECASTS_DOC_ID).get();
+    this.readCount++;
+    return snap.exists ? (snap.data() as ForecastDoc) : null;
+  }
+  async putForecasts(d: ForecastDoc) {
+    await this.db.collection(COLLECTIONS.snapshots).doc(FORECASTS_DOC_ID).set(d);
   }
   async getRadioGuide() {
     const snap = await this.db.collection(COLLECTIONS.snapshots).doc(RADIO_GUIDE_DOC_ID).get();

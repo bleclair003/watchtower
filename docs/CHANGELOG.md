@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.90.0] — 2026-12-12 — Forecast scoring (Phase 47)
+
+### Added
+- **Scored forecasts.** An analyst forecast can now carry a machine-checkable condition: at least N records of one signal in one region between the report and the deadline (within 7 days). The collector resolves it from the stored records: yes as soon as the count is reached, no 6 hours after the deadline (sources publish late).
+- **Baseline for every forecast:** how often the same condition held in earlier periods of the same length, computed from history before the report was written (at least 8 periods, stepped every 6 hours). Forecasting what nearly always happens earns nothing.
+- **Forecast ledger** (`snapshots/forecasts`, latest 500): every scored forecast, its baseline, the count seen so far and its outcome. A scorecard gives the Brier score of the analyst and of the baseline on the same forecasts, and skill (above 0 beats history). The ledger and scorecard are also written to the private analysis repository so the analyst can calibrate against its own record.
+- **ANALYSIS page:** an AN0F "Forecast track record" panel with the scorecard and the ledger, and a scored or not-scored tag on each forecast in a report. A warning shows while fewer than 20 forecasts have resolved.
+- **Analyst instructions, prompt version 2:** how to write a check, why the baseline matters, and to read the ledger after the fresh assessment.
+
+### Notes
+- Only record counts can be checked. Meter levels, indicator states and named events cannot yet; such forecasts are shown but not scored.
+- A source outage can decide a count forecast; the coverage panel shows outages.
+- Baseline periods overlap, so the baseline is a rough base rate, and with about 22 days of history long forecasts have few periods behind them.
+
 ## [0.89.0] — 2026-12-12 — Analyst reports: format, check and import (Phase 47)
 
 ### Added

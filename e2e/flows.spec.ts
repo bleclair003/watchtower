@@ -430,6 +430,16 @@ test('analysis: the evidence pack lists coverage, comparisons and citable items 
   expect(problems).toEqual([]);
 });
 
+test('analysis: the forecast track record lists scored forecasts against their baseline (simulated)', async ({ page, problems }) => {
+  await openModule(page, '/analysis', 'ANALYSIS');
+  const panel = page.getByRole('region', { name: 'Forecast track record' });
+  await expect(panel.getByText(/2 resolved \(1 yes\) · 1 open/)).toBeVisible();
+  await expect(panel.getByText(/too few resolved forecasts/)).toBeVisible();
+  const table = panel.getByRole('table', { name: 'Forecast ledger' });
+  await expect(table.getByRole('row')).toHaveCount(4);
+  expect(problems).toEqual([]);
+});
+
 test('analysis: a simulated analyst report shows checked judgements and what the check removed', async ({ page, problems }) => {
   await openModule(page, '/analysis', 'ANALYSIS');
   const report = page.getByRole('region', { name: 'Analyst report' });

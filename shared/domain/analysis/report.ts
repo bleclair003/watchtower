@@ -1,4 +1,5 @@
 import type { EvidenceItem, EvidencePack } from './evidencePack.ts';
+import { MAX_CHECK_DAYS, parseCheck, type ForecastCheck } from './forecasts.ts';
 
 /**
  * Analyst reports (v0.89.0, Phase 47). A scheduled Claude session reads an evidence pack and writes a
@@ -53,6 +54,8 @@ export interface Forecast {
   deadline: string;
   resolution: string;
   evidenceIds: string[];
+  /** v0.90.0: machine-checkable condition; null = not scored. */
+  check: ForecastCheck | null;
 }
 
 export interface CitedItem {
@@ -164,7 +167,14 @@ export function checkReport(id: string, raw: unknown, pack: EvidencePack | null,
       continue;
     }
     evidenceIds.forEach(cite);
-    forecasts.push({ statement: str(f.statement, 400), probability: Math.round(p * 100) / 100, outcome: str(f.outcome, 300), deadline: new Date(d).toISOString(), resolution: str(f.resolution, 300), evidenceIds });
+    const statement = str(f.statement, 400);
+    let { check, reason } = parseCheck(f.check);
+    if (check && d - written > MAX_CHECK_DAYS * 86_400_000) {
+      check = null;
+      reason = `deadline more than ${MAX_CHECK_DAYS} days out`;
+    }
+    if (reason) problems.push(`Forecast kept but not scored (${reason}): "${statement.slice(0, 120)}".`);
+    forecasts.push({ statement, probability: Math.round(p * 100) / 100, outcome: str(f.outcome, 300), deadline: new Date(d).toISOString(), resolution: str(f.resolution, 300), evidenceIds, check });
   }
 
   return {
