@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { COLLECTIONS } from '@shared/domain/snapshot';
 import type { EvidencePack } from '@shared/domain/analysis/evidencePack';
 import { ANALYSIS_DOC_ID, checkReport, unpackReports, type AnalysisDoc, type StoredReport } from '@shared/domain/analysis/report';
+import { CLAIMS_DOC_ID, unpackClaims, type Claim, type ClaimStep, type ClaimsDoc } from '@shared/domain/analysis/claims';
 import { FORECASTS_DOC_ID, scoreLedger, unpackLedger, type ForecastDoc, type LedgerEntry, type Scorecard } from '@shared/domain/analysis/forecasts';
 import { useData } from '../state/DataContext';
 
@@ -118,4 +119,47 @@ export function useForecastLedger(): { entries: LedgerEntry[]; card: Scorecard |
   const list = demo ? demoEntries : entries;
   const card = useMemo(() => (list.length ? scoreLedger(list) : null), [list]);
   return { entries: list, card, simulated: demo, error: demo ? null : error };
+}
+
+function demoClaims(now: number): Claim[] {
+  const iso = (h: number) => new Date(now + h * 3_600_000).toISOString();
+  const step = (h: number, action: ClaimStep['action'], probability: ClaimStep['probability'], extra: Partial<ClaimStep> = {}): ClaimStep => ({
+    reportId: `demo${h}`,
+    writtenAt: iso(h),
+    action,
+    probability,
+    text: '[SIMULATED] claim',
+    evidenceIds: ['ev:demo001'],
+    flags: [],
+    ...extra,
+  });
+  return [
+    { id: 'demo-18#0', status: 'open', text: '[SIMULATED] Naval activity near the strait is above its usual level.', probability: 'very likely', firstAt: iso(-18), lastAt: iso(-6), evidenceIds: ['ev:demo001'], history: [step(-18, 'new', 'likely'), step(-12, 'maintained', 'likely'), step(-6, 'revised', 'very likely', { flags: ['Probability changed (likely → very likely) without new evidence.'] })] },
+    { id: 'demo-12#1', status: 'withdrawn', text: '[SIMULATED] An outage was caused by a cable fault.', probability: 'likely', firstAt: iso(-12), lastAt: iso(-6), evidenceIds: ['ev:demo025'], history: [step(-12, 'new', 'likely'), step(-6, 'withdrawn', 'likely', { reason: '[SIMULATED] The operator reported a power failure.' })] },
+  ];
+}
+
+/** v0.91.0: the claims ledger (snapshots/claims, 1 read per page visit). */
+export function useClaims(): { claims: Claim[]; simulated: boolean; error: string | null } {
+  const data = useData();
+  const demo = data.mode === 'demo';
+  const [claims, setClaims] = useState<Claim[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [demoList] = useState(() => (demo ? demoClaims(Date.now()) : []));
+  useEffect(() => {
+    if (demo) return;
+    let live = true;
+    (async () => {
+      const [{ doc, getDoc }, { getFirebase }] = await Promise.all([import('firebase/firestore'), import('./firebaseClient')]);
+      const snap = await getDoc(doc(getFirebase().db, COLLECTIONS.snapshots, CLAIMS_DOC_ID));
+      return snap.exists() ? unpackClaims(snap.data() as ClaimsDoc) : [];
+    })().then(
+      (c) => live && setClaims(c),
+      (e: Error) => live && setError(`Claims ledger unavailable: ${e.message}`),
+    );
+    return () => {
+      live = false;
+    };
+  }, [demo]);
+  return { claims: demo ? demoList : claims, simulated: demo, error: demo ? null : error };
 }

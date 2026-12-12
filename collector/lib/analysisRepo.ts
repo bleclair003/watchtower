@@ -10,6 +10,7 @@ import type { EvidencePack } from '../../shared/domain/analysis/evidencePack.ts'
  *   evidence/latest.json, evidence/<stamp>.json   packs written here (kept 7 days)
  *   reports/<stamp>.json                           reports written by the scheduled Claude session
  *   forecasts/ledger.json                          scored forecasts and the scorecard (v0.90.0)
+ *   claims/ledger.json                             open claims and recently closed ones (v0.91.0)
  *
  * Reports are read from the default branch and from any other branch the session pushed to; a report
  * found on another branch is copied to the default branch and that branch is listed for deletion.
@@ -31,6 +32,8 @@ export interface AnalysisExchange {
   inbox(imported: Set<string>): InboxReport[];
   /** v0.90.0: the forecast ledger and scorecard, so the analyst can see its own track record. */
   publishLedger(ledger: unknown): void;
+  /** v0.91.0: the claims ledger, so the analyst can continue or withdraw earlier claims by id. */
+  publishClaims(claims: unknown): void;
 }
 
 /** "2026-12-12T18:00:41.123Z" → "2026-12-12T1800Z". */
@@ -68,6 +71,10 @@ export function gitAnalysisExchange(dir: string, opts: { now: number; publishEve
     publishLedger(ledger) {
       mkdirSync(join(dir, 'forecasts'), { recursive: true });
       writeFileSync(join(dir, 'forecasts', 'ledger.json'), JSON.stringify(ledger, null, 1));
+    },
+    publishClaims(claims) {
+      mkdirSync(join(dir, 'claims'), { recursive: true });
+      writeFileSync(join(dir, 'claims', 'ledger.json'), JSON.stringify(claims, null, 1));
     },
     inbox(imported) {
       const out: InboxReport[] = [];

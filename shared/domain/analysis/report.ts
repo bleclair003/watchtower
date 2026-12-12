@@ -44,6 +44,17 @@ export interface Judgement {
   /** Set by the check. */
   status: 'kept' | 'dropped';
   flags: string[];
+  /** v0.91.0: id of an earlier claim this judgement continues (as written by the analyst). */
+  continues: string | null;
+  /** v0.91.0: claim id assigned when the claims ledger takes the judgement in. */
+  claimId?: string;
+}
+
+/** v0.91.0: an earlier claim the analyst withdraws, with the reason and the evidence that changed its view. */
+export interface Withdrawal {
+  claimId: string;
+  reason: string;
+  evidenceIds: string[];
 }
 
 export interface Forecast {
@@ -81,6 +92,7 @@ export interface StoredReport {
   regions: { regionId: string; status: string }[];
   gaps: string[];
   continuity: string | null;
+  withdrawn: Withdrawal[];
   /** Text of every cited item, from the pack the report was written from. */
   cited: Record<string, CitedItem>;
   /** What the check changed, in plain words. */
@@ -148,6 +160,7 @@ export function checkReport(id: string, raw: unknown, pack: EvidencePack | null,
       watch: strs(j?.watch, 4, 300),
       status,
       flags,
+      continues: str(j?.continues, 60) || null,
     };
   });
   const dropped = judgements.filter((j) => j.status === 'dropped').length;
@@ -195,6 +208,11 @@ export function checkReport(id: string, raw: unknown, pack: EvidencePack | null,
       .filter((x) => x.regionId && x.status),
     gaps: strs(r.gaps, 8, 300),
     continuity: str(r.continuity, 900) || null,
+    withdrawn: (Array.isArray(r.withdrawn) ? r.withdrawn : []).slice(0, 12).map((w: Record<string, unknown>) => {
+      const evidenceIds = ids(w?.evidenceIds).filter((e) => items.has(e));
+      evidenceIds.forEach(cite);
+      return { claimId: str(w?.claimId, 60), reason: str(w?.reason, 400), evidenceIds };
+    }).filter((w) => w.claimId),
     cited,
     problems,
   };

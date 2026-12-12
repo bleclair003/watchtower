@@ -3,7 +3,8 @@ import { Download, ExternalLink } from 'lucide-react';
 import type { EvidenceItem, EvidenceKind, WindowStat } from '@shared/domain/analysis/evidencePack';
 import { getRegion } from '@shared/domain/regions';
 import { useEvidencePack } from '../data/useEvidencePack';
-import { useAnalysisReports, useForecastLedger } from '../data/useAnalysisReports';
+import { useAnalysisReports, useClaims, useForecastLedger } from '../data/useAnalysisReports';
+import { drift, type Claim } from '@shared/domain/analysis/claims';
 import type { LedgerEntry } from '@shared/domain/analysis/forecasts';
 import { PROBABILITY_SCALE, type StoredReport } from '@shared/domain/analysis/report';
 import { formatAge, formatUtc } from '../lib/time';
@@ -91,7 +92,12 @@ function Report({ r, now }: { r: StoredReport; now: number }) {
       {kept.map((j, i) => (
         <section key={i} className="border-l-2 border-wt-line-strong pl-2">
           <p>
-            {j.probability && <Tag tone="info">{j.probability}</Tag>} {j.claim}
+            {j.probability && <Tag tone="info">{j.probability}</Tag>} {j.claim}{' '}
+            {j.claimId && (
+              <Tag tone="muted" title={j.claimId === j.continues ? 'Continues an earlier claim' : 'New claim'}>
+                {j.claimId === j.continues ? `continues ${j.claimId}` : `claim ${j.claimId}`}
+              </Tag>
+            )}
           </p>
           {j.reasoning && <p className="text-wt-fg-muted">{j.reasoning}</p>}
           {j.flags.length > 0 && <p className="text-wt-warn">{j.flags.join(' ')}</p>}
@@ -125,6 +131,11 @@ function Report({ r, now }: { r: StoredReport; now: number }) {
         </p>
       )}
       {r.gaps.length > 0 && <p className="text-wt-fg-muted">Gaps: {r.gaps.join('; ')}</p>}
+      {r.withdrawn.length > 0 && (
+        <p className="text-wt-fg-muted">
+          Withdrawn: {r.withdrawn.map((w) => `${w.claimId}${w.reason ? ` (${w.reason})` : ''}`).join('; ')}
+        </p>
+      )}
       {r.continuity && <p className="text-wt-fg-muted">Since the last report: {r.continuity}</p>}
       {(dropped.length > 0 || r.problems.length > 0) && (
         <details>
@@ -142,6 +153,33 @@ function Report({ r, now }: { r: StoredReport; now: number }) {
         </details>
       )}
     </article>
+  );
+}
+
+const CLAIM_TONE = { open: 'info', withdrawn: 'warn', lapsed: 'muted' } as const;
+
+function ClaimRow({ c, now }: { c: Claim; now: number }) {
+  const d = drift(c);
+  const flags = c.history.flatMap((h) => h.flags);
+  const last = c.history[c.history.length - 1];
+  return (
+    <li className="border-t border-wt-line/60 py-0.5">
+      <div className="flex items-start gap-1.5">
+        <Tag tone={CLAIM_TONE[c.status]}>{c.status}</Tag>
+        <span className="min-w-0 flex-1">
+          {c.text} <span className="text-wt-fg-dim">({c.probability ?? 'no probability'})</span>
+        </span>
+        <span className="shrink-0 tabular-nums text-wt-fg-dim" title={`First made ${formatUtc(c.firstAt)}`}>
+          {c.history.filter((h) => h.action !== 'lapsed' && h.action !== 'withdrawn').length} report(s) · since {formatAge(c.firstAt, now)}
+        </span>
+      </div>
+      <p className="pl-1 text-wt-fg-muted">
+        <code className="text-wt-fg-dim">{c.id}</code> · {c.history.map((h) => (h.action === 'new' || h.action === 'lapsed' || h.action === 'withdrawn' ? h.action : `${h.action} (${h.probability ?? '—'})`)).join(' → ')}
+        {d !== 0 && ` · ${d > 0 ? '+' : ''}${d} step(s) on the probability scale since first made`}
+        {last.action === 'withdrawn' && last.reason && ` · reason: ${last.reason}`}
+      </p>
+      {flags.length > 0 && <p className="pl-1 text-wt-warn">{flags.join(' ')}</p>}
+    </li>
   );
 }
 
@@ -173,6 +211,7 @@ export default function AnalysisPage() {
   const { pack, simulated, loading, error } = useEvidencePack();
   const reports = useAnalysisReports(pack);
   const ledger = useForecastLedger();
+  const claims = useClaims();
   const [shown, setShown] = useState(0);
   const [now] = useState(() => Date.now());
   useEffect(() => {
@@ -258,6 +297,25 @@ export default function AnalysisPage() {
             </details>
           </>
         )}
+      </Panel>
+
+      <Panel title="Claims over time" designator="AN0C" actions={claims.simulated ? <Tag tone="warn">SIMULATED</Tag> : undefined} bodyClassName="p-2 space-y-1">
+        {claims.error && <p className="text-wt-warn">{claims.error}</p>}
+        {!claims.error && !claims.claims.length && <p className="text-wt-fg-dim">No claims yet. Each judgement in an analyst report becomes a claim that later reports continue, revise, withdraw or let lapse.</p>}
+        {claims.claims.length > 0 && (
+          <ul aria-label="Claims">
+            {claims.claims.slice(0, 30).map((c) => (
+              <ClaimRow key={c.id} c={c} now={now} />
+            ))}
+          </ul>
+        )}
+        <details>
+          <summary className="cursor-pointer text-2xs text-wt-fg-dim">How continuity is checked</summary>
+          <p className="text-wt-fg-muted">
+            The analyst assesses each pack fresh, then looks at the open claims. A claim it still supports is continued; a change of probability must cite evidence the claim has not cited before, or it is flagged. A claim contradicted
+            by new evidence is withdrawn with a reason; one with no current support lapses. Flags do not remove anything: they show where continuity was not backed by evidence.
+          </p>
+        </details>
       </Panel>
 
       <Panel title="Forecast track record" designator="AN0F" actions={ledger.simulated ? <Tag tone="warn">SIMULATED</Tag> : undefined} bodyClassName="p-2 space-y-1">

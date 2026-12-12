@@ -612,7 +612,7 @@ From the feature audit (category 6 items 1 and 6).
 - [x] Forecast ledger: count-condition forecasts resolved from the records and scored (Brier) against a history baseline; AN0F panel; ledger fed back to the analyst — v0.90.0
 - [ ] Scored forecasts on meter levels and indicator states (today: record counts only)
 - [ ] Calibration chart once about 50 forecasts have resolved
-- [ ] Continuity: claims ledger checked after a fresh assessment; revisions need new evidence
+- [x] Continuity: claims ledger checked after a fresh assessment; revisions need new evidence (flagged when they do not) — v0.91.0
 - [ ] Backtest the method on past windows (quiet ones included) with Replay
 - [ ] Base rates per region and signal from longer history (today: about 22 days)
 - [ ] ODIN: remove the known-outage mark when it answers again, or drop the source if it has moved for good

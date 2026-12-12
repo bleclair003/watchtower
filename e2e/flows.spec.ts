@@ -430,6 +430,16 @@ test('analysis: the evidence pack lists coverage, comparisons and citable items 
   expect(problems).toEqual([]);
 });
 
+test('analysis: claims over time show continued, revised and withdrawn claims with flags (simulated)', async ({ page, problems }) => {
+  await openModule(page, '/analysis', 'ANALYSIS');
+  const panel = page.getByRole('region', { name: 'Claims over time' });
+  const list = panel.getByRole('list', { name: 'Claims' });
+  await expect(list.getByRole('listitem')).toHaveCount(2);
+  await expect(list.getByText(/without new evidence/)).toBeVisible();
+  await expect(list.getByText(/reason: \[SIMULATED\] The operator reported a power failure/)).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
 test('analysis: the forecast track record lists scored forecasts against their baseline (simulated)', async ({ page, problems }) => {
   await openModule(page, '/analysis', 'ANALYSIS');
   const panel = page.getByRole('region', { name: 'Forecast track record' });

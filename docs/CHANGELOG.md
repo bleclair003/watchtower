@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.91.0] — 2026-12-12 — Claims ledger (Phase 47)
+
+### Added
+- **Claims ledger** (`snapshots/claims`, latest 300). Every kept judgement in an analyst report becomes a claim with a stable id. A later report can continue it (`continues`), with the same or a revised probability, or withdraw it (`withdrawn`, with a reason and current evidence). A claim it leaves out lapses. A claim is open only while the latest report asserts it.
+- **New-evidence rule:** a revised probability must cite at least one evidence id the claim has not cited before, or the judgement is flagged "changed without new evidence". Withdrawals without a reason or current evidence are flagged, and so are continuations of unknown or closed claims (recorded as new claims). Flags never remove anything.
+- The open claims and those closed in the last 7 days are written to the private analysis repository for the analyst.
+- **ANALYSIS page:** an AN0C "Claims over time" panel: each claim's status, its history (new → maintained → revised …), how far its probability has moved since it was first made, withdrawal reasons and flags. Judgements in a report show their claim id or the claim they continue.
+- **Analyst instructions, prompt version 3:** assess fresh first, then continue, withdraw or let lapse each open claim; never restate a claim only because it was made before.
+
+### Notes
+- The ledger starts with the next imported report; the two reports of 12 Dec before 18:00 UTC are not in it.
+- The new-evidence rule checks evidence ids, not whether the new evidence is relevant.
+
 ## [0.90.0] — 2026-12-12 — Forecast scoring (Phase 47)
 
 ### Added

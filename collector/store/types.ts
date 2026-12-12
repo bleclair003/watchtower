@@ -2,6 +2,7 @@ import type { SatellitesSnapshot } from '../../shared/domain/satellites.ts';
 import type { EvidenceDoc } from '../../shared/domain/analysis/evidencePack.ts';
 import type { AnalysisDoc } from '../../shared/domain/analysis/report.ts';
 import type { ForecastDoc } from '../../shared/domain/analysis/forecasts.ts';
+import type { ClaimsDoc } from '../../shared/domain/analysis/claims.ts';
 import type { MetersSnapshot } from '../../shared/domain/meters/types.ts';
 import type { RadioGuide } from '../../shared/domain/shortwave.ts';
 import type { ShipTrafficDoc } from '../../shared/domain/shipTraffic.ts';
@@ -62,6 +63,9 @@ export interface CollectorStore {
   /** v0.90.0: forecast ledger (snapshots/forecasts). */
   getForecasts(): Promise<ForecastDoc | null>;
   putForecasts(d: ForecastDoc): Promise<void>;
+  /** v0.91.0: claims ledger (snapshots/claims). */
+  getClaims(): Promise<ClaimsDoc | null>;
+  putClaims(d: ClaimsDoc): Promise<void>;
   putRadioGuide(g: RadioGuide): Promise<void>;
   /** Stored events by id (missing ids are omitted). Used only for revisable sources. */
   getEvents(ids: string[]): Promise<IntelligenceEvent[]>;

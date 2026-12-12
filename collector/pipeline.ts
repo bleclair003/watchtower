@@ -15,6 +15,7 @@ import { sourceCadence } from '../shared/domain/quietSources.ts';
 import { computeMeters } from '../shared/domain/meters/index.ts';
 import { buildEvidencePack, packEvidence, type EvidenceDoc } from '../shared/domain/analysis/evidencePack.ts';
 import { checkReport, mergeReports, type StoredReport } from '../shared/domain/analysis/report.ts';
+import { applyReport, packClaims, unpackClaims, type ClaimsDoc } from '../shared/domain/analysis/claims.ts';
 import { ledgerEntry, packLedger, resolveLedger, scoreLedger, unpackLedger, type ForecastDoc } from '../shared/domain/analysis/forecasts.ts';
 import type { AnalysisExchange } from './lib/analysisRepo.ts';
 import type { HolidayCounts } from '../shared/domain/meters/util.ts';
@@ -660,6 +661,7 @@ export async function runCollection(
   // Analyst reports (v0.89.0): new reports in the analysis repository are checked against the pack they cite.
   let analysisDoc: Awaited<ReturnType<CollectorStore['getAnalysis']>> = null;
   let forecastDoc: ForecastDoc | null = null;
+  let claimsDoc: ClaimsDoc | null = null;
   if (opts.analysis && opts.mode !== 'evaluate-only') {
     try {
       analysisDoc = await store.getAnalysis();
@@ -681,6 +683,25 @@ export async function runCollection(
     } catch (err) {
       analysisReports = [];
       log(`ANL  analyst reports not read: ${sanitizeError(err)}`);
+    }
+    // Claims ledger (v0.91.0): new reports oldest first; continued, revised, withdrawn and lapsed claims.
+    try {
+      const claims = unpackClaims(await store.getClaims());
+      analysisReports.sort((a, b) => a.writtenAt.localeCompare(b.writtenAt));
+      for (const r of analysisReports) {
+        const c = applyReport(claims, r);
+        log(`CLM  report ${r.id}: ${c.added} new · ${c.maintained} maintained · ${c.revised} revised · ${c.withdrawn} withdrawn · ${c.lapsed} lapsed · ${c.flagged} flagged`);
+      }
+      if (analysisReports.length) claimsDoc = packClaims(claims, new Date(now()).toISOString());
+      const recent = now() - 7 * 86_400_000;
+      opts.analysis.publishClaims({
+        note: 'Open claims are asserted by the latest report. Continue one with "continues": "<id>", withdraw it under "withdrawn", or leave it out to let it lapse.',
+        open: claims.filter((c) => c.status === 'open'),
+        closedLast7Days: claims.filter((c) => c.status !== 'open' && Date.parse(c.lastAt) >= recent).map(({ history, ...c }) => ({ ...c, lastStep: history[history.length - 1] })),
+      });
+    } catch (err) {
+      claimsDoc = null;
+      log(`CLM  claims ledger not updated: ${sanitizeError(err)}`);
     }
     // Forecast ledger (v0.90.0): add checkable forecasts from new reports, resolve open ones, score.
     try {
@@ -760,6 +781,13 @@ export async function runCollection(
       await store.putAnalysis(mergeReports(analysisDoc, analysisReports, new Date(now()).toISOString()));
     } catch (err) {
       log(`ANL  analyst reports not written: ${sanitizeError(err)}`);
+    }
+  }
+  if (claimsDoc) {
+    try {
+      await store.putClaims(claimsDoc);
+    } catch (err) {
+      log(`CLM  claims ledger not written: ${sanitizeError(err)}`);
     }
   }
   if (forecastDoc) {
