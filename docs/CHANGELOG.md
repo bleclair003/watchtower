@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.87.3] — 2026-12-12 — Aircraft records follow the AIR layer
+
+### Fixed
+- **Military aircraft marks follow AIR.** Military aircraft sightings and flight-pattern records (about 80 located records on the live map) now show on the GOC map only with AIR on, like the ship records in 0.87.2. They stay in the feed, and a selected record is always drawn.
+
+### Notes
+- **Aircraft emergencies still always show.** These are ADS-B emergency squawks, only a handful at a time, and each is an event in its own right rather than routine tracking.
+
 ## [0.87.2] — 2026-12-12 — Ship records follow their map layers
 
 ### Fixed

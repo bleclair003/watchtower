@@ -601,7 +601,7 @@ From the feature audit (category 6 items 1 and 6).
 - [x] UN Security Council listings marked on UK sanctions records, from the UN reference numbers in the UK list (OGL) — v0.87.0
 - [x] ODIN power outages marked unavailable (known outage): odin.ornl.gov 404s on every path since 2026-12-10 — v0.87.1
 - [x] Ship-tracking records on the GOC map follow the SANCTIONED and SHIPS layers instead of always showing — v0.87.2
-- [ ] Decide whether military aircraft sightings on the map should follow the AIR layer the same way
+- [x] Military aircraft sightings and flight patterns on the GOC map follow the AIR layer — v0.87.3
 - [ ] ODIN: remove the known-outage mark when it answers again, or drop the source if it has moved for good
 - [ ] UN consolidated list itself: un.org terms allow personal, non-commercial use but no compiling or derivative works; not read directly
 - [ ] Germany's travel advice: its open-data terms ask users to take the advice over in full and to write to the ministry first, accepting the terms; not built

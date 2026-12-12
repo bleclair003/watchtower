@@ -372,10 +372,10 @@ export default function GlobalOperationsPage() {
   // Time filters for the dated map layers (v0.61.0).
   const conflictWindow = useMemo(() => recentConflicts(conflictEvents?.events ?? [], settings.conflictDays), [conflictEvents, settings.conflictDays]);
   const shownNavWarnings = useMemo(() => recentNavWarnings(navWarnings?.warnings ?? [], settings.navWarnDays, now), [navWarnings, settings.navWarnDays, now]);
-  // Ship-tracking records on the map follow the SANCTIONED and SHIPS layers (v0.87.2); the feed keeps them.
+  // Tracking records on the map follow the SANCTIONED, SHIPS and AIR layers (v0.87.2–3); the feed keeps them.
   const mapEvents = useMemo(
-    () => mapEventsForLayers(filtered, { sanctionedShips: settings.sanctionedShips, traffic: settings.traffic }, selectedEventId),
-    [filtered, settings.sanctionedShips, settings.traffic, selectedEventId],
+    () => mapEventsForLayers(filtered, { sanctionedShips: settings.sanctionedShips, traffic: settings.traffic, aircraft: settings.aircraft }, selectedEventId),
+    [filtered, settings.sanctionedShips, settings.traffic, settings.aircraft, selectedEventId],
   );
   const projection = useMemo(() => projectEvents(mapEvents), [mapEvents]);
   const areaLevel = Object.values(projection.regionalCounts).reduce((a, b) => a + b, 0);
