@@ -366,8 +366,8 @@ test('Taiwan Strait region page: daily PLA activity panel (simulated)', async ({
 
 test('Alert rule builder: convergence presets fill the rule (simulated)', async ({ page, problems }) => {
   await page.goto('/alerts');
-  const newRule = page.getByRole('button', { name: /new rule/i }).first();
-  if (await newRule.count()) await newRule.click();
+  // click() waits for the button; a count() check here raced the first render and skipped the click.
+  await page.getByRole('button', { name: /new rule/i }).first().click();
   await page.getByRole('button', { name: 'NEW STRONG CONVERGENCE' }).click();
   await expect(page.getByPlaceholder('e.g. Red Sea maritime official reports')).toHaveValue('New STRONG signal convergence');
   await expect(page.getByLabel('Field').nth(1)).toHaveValue('metadata.level');

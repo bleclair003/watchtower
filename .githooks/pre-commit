@@ -1,0 +1,4 @@
+#!/bin/sh
+# Blocks a commit whose staged changes contain a secret (scripts/secret-scan.mjs).
+# Enabled per checkout with: git config core.hooksPath .githooks
+exec node scripts/secret-scan.mjs

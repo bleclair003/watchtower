@@ -45,3 +45,9 @@ test-results
 # Obsidian per-device UI state
 .obsidian/workspace.json
 .obsidian/workspace-mobile.json
+
+# Agent harness: check logs, local progress files and personal Claude settings
+.verify/
+.claude/work/*
+!.claude/work/TEMPLATE.md
+.claude/settings.local.json
