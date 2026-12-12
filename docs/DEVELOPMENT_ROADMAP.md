@@ -599,6 +599,8 @@ From the feature audit (category 6 items 1 and 6).
 - [x] CelesTrak reads paused: its robots.txt (seen 2026-12-12) disallows the element files and catalogue lookups for all agents — v0.85.1
 - [x] Earthquakes near infrastructure: USGS quakes within a magnitude-scaled distance of power plants, nuclear sites, refineries, dams and ports, shown on the site card (not in the meter) — v0.86.0
 - [x] UN Security Council listings marked on UK sanctions records, from the UN reference numbers in the UK list (OGL) — v0.87.0
+- [x] ODIN power outages marked unavailable (known outage): odin.ornl.gov 404s on every path since 2026-12-10 — v0.87.1
+- [ ] ODIN: remove the known-outage mark when it answers again, or drop the source if it has moved for good
 - [ ] UN consolidated list itself: un.org terms allow personal, non-commercial use but no compiling or derivative works; not read directly
 - [ ] Germany's travel advice: its open-data terms ask users to take the advice over in full and to write to the ministry first, accepting the terms; not built
 - [ ] Ask CelesTrak whether a 12-hourly script under its usage policy is welcome despite robots.txt; resume only with a yes or a robots.txt change

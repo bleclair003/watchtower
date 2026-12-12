@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.87.1] — 2026-12-12 — ODIN power outages marked unavailable
+
+### Changed
+- **US power outages (ODIN) is marked as a known outage.** Since about 21:30 UTC on 10 Dec, every page on odin.ornl.gov, including its home page and robots.txt, answers "404 page not found". No notice of a move was found.
+  - The source still shows as failing in source health, and the Sources page lists it as unavailable.
+  - Its failure no longer turns every collection run red, so a red run again means something new broke.
+  - The collector still makes its one request per run, so the source turns green on its own when ODIN returns.
+  - The last stored outage map stays, with its age shown.
+
+### Not done
+- If ODIN has moved for good, the source needs a new endpoint or removing.
+
 ## [0.87.0] — 2026-12-12 — UN Security Council listings on sanctions records (Phase 46)
 
 ### Added

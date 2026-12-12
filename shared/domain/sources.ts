@@ -1073,7 +1073,8 @@ export const SOURCE_REGISTRY: SourceDefinition[] = [
       'Only utilities that send data to ODIN are counted, so totals are a floor, not the national figure. Counts are customers (meters) as each utility reports them; no causes. ODIN gives no reliable per-state customer base (some utilities report company-wide totals), so no percentages are computed.',
     termsNotes: 'Public, non-authenticated API published by a US national laboratory for sharing outage data; no terms page found (checked 2026-11-21). Attributed to ODIN (DOE/ORNL) on every record.',
     priority: 'P2',
-    feasibility: { checkedAt: '2026-11-21T22:30:00Z', result: 'reachable', note: 'odi/map?scale=COUNTY HTTP 200, 146 kB, 119 counties with outages; odi/status lists 158 utilities.' },
+    feasibility: { checkedAt: '2026-12-12T15:40:00Z', result: 'unavailable', note: 'Every path on odin.ornl.gov (including / and robots.txt) answers "404 page not found" since about 2026-12-10 21:30 UTC; no notice of a move found. Was HTTP 200 on 2026-11-21.' },
+    knownOutage: 'odin.ornl.gov answers 404 for every path since about 10 Dec 2026 21:30 UTC; the last stored outage map stays until it returns',
   },
   // ------------------------------------------------------------ Phase 17 ---
   {

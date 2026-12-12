@@ -414,3 +414,9 @@ Links only, as in Phase 28. Both sources make no records; they are stored in the
 | Source | Change |
 |---|---|
 | CelesTrak GP elements | **Paused 2026-12-12.** robots.txt disallows `/NORAD/elements/gp*.php` and `/satcat/record*.php` for all agents. The usage policy covers machine-to-machine use, but WATCHTOWER follows robots.txt. The stored elements (read 2026-12-12 06:31 UTC) are kept and age visibly. Resume only with CelesTrak's permission or a robots.txt change |
+
+### v0.87.1 — ODIN unavailable
+
+| Source | Change |
+|---|---|
+| ODIN power outages | **Known outage since 2026-12-10.** odin.ornl.gov answers 404 for every path. Still requested once per run (one small request), so recovery shows on its own; the run no longer fails on it |
