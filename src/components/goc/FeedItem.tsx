@@ -5,6 +5,7 @@ import { CORROBORATION_LABEL, type Story } from '@shared/domain/stories/stories'
 import { isOpinion, offTopicReason } from '@shared/domain/relevance';
 import { getRegion } from '@shared/domain/regions';
 import { CATEGORY_STYLES, CREDIBILITY_LABELS, SOURCE_CLASS_LABELS } from '../../config/categories';
+import { SatelliteOverpasses } from './SatelliteOverpasses';
 import { ListenLinks } from '../radio/ListenLinks';
 import { formatAge, formatUtc, formatWhen, eventTime } from '../../lib/time';
 import { safeExternalUrl } from '../../lib/sanitize';
@@ -204,6 +205,7 @@ export const FeedItem = forwardRef<HTMLLIElement, Props>(function FeedItem(
               </>
             )}
             <ListenLinks event={e} />
+            <SatelliteOverpasses event={e} />
             <dt className="text-wt-fg-dim">INDICATORS</dt>
             <dd className={indicators.length ? 'text-wt-warn' : 'text-wt-fg-dim'}>
               {indicators.length ? indicators.join(' · ') : 'Not cited by any active indicator'}

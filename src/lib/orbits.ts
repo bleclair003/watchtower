@@ -91,3 +91,49 @@ export function passesOver(rec: SatRec, box: BBox, from: number, hours: number, 
   if (cur) out.push(cur);
   return out;
 }
+
+export interface Overflight {
+  /** Time of closest approach (ms). */
+  at: number;
+  /** Ground distance from the point to the sub-satellite point at that time (km). */
+  distKm: number;
+  altKm: number;
+}
+
+const groundKm = (lat1: number, lon1: number, lat2: number, lon2: number) => {
+  const rad = (d: number) => (d * Math.PI) / 180;
+  const a = Math.sin(rad(lat2 - lat1) / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(rad(lon2 - lon1) / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(a));
+};
+
+/**
+ * v0.85.0: closest approaches of the ground track to a point between `from` and `to`, kept when within `maxKm`.
+ * Sampled every `stepSec` (30 s ≈ 220 km of track in low orbit), then each local minimum is refined to the second.
+ */
+export function overflights(rec: SatRec, lat: number, lon: number, from: number, to: number, maxKm: number, stepSec = 30): Overflight[] {
+  const dist = (t: number) => {
+    const p = subPoint(rec, new Date(t));
+    return p ? { d: groundKm(lat, lon, p.lat, p.lon), alt: p.altKm } : null;
+  };
+  const out: Overflight[] = [];
+  let prev: number | null = null;
+  let prevPrev: number | null = null;
+  for (let t = from; t <= to + stepSec * 1000; t += stepSec * 1000) {
+    const cur = dist(Math.min(t, to))?.d ?? null;
+    // prev is a local minimum when both neighbours are farther; refine around it.
+    if (prev !== null && cur !== null && prevPrev !== null && prev <= prevPrev && prev <= cur && prev <= maxKm + 400) {
+      const centre = t - stepSec * 1000;
+      let best = { at: centre, d: prev, alt: 0 };
+      for (let s = centre - stepSec * 1000; s <= centre + stepSec * 1000; s += 1000) {
+        if (s < from || s > to) continue;
+        const r = dist(s);
+        if (r && (best.alt === 0 || r.d < best.d)) best = { at: s, d: r.d, alt: r.alt };
+      }
+      if (best.d <= maxKm && best.alt > 0 && !out.some((o) => Math.abs(o.at - best.at) < 5 * 60_000)) out.push({ at: best.at, distKm: best.d, altKm: best.alt });
+    }
+    prevPrev = prev;
+    prev = cur;
+    if (t >= to) break;
+  }
+  return out;
+}

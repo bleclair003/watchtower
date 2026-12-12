@@ -597,5 +597,6 @@ From the feature audit (category 6 items 1 and 6).
 - [x] SATS map layer: positions computed in the browser (SGP4, satellite.js 6), ground track of the selected satellite, card with orbit, element age and the next pass over each watch region — v0.84.0
 - [x] Region pages: satellite passes over the region in the next 6 hours, computed on request — v0.84.0
 - [ ] Re-entries and decays (audit 6.5): needs CelesTrak's SATCAT decay data on the same usage policy
-- [ ] Overpasses against events: which imaging satellites passed over a strike or fire around its time
+- [x] Overpasses against events: which imaging and military satellites' ground tracks passed within 500 km of a located record, 6 hours either side of its time, computed in the browser on request — v0.85.0
+- [ ] Overpasses in dossiers and the SITREP (today: the feed record only)
 

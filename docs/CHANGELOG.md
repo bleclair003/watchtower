@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.85.0] — 2026-12-12 — Satellite overpasses for located records (Phase 46)
+
+### Added
+- **Satellite overpasses on feed records.** Open a record located exactly or to a city and press CHECK SATELLITE OVERPASSES.
+  - Lists the imaging and military satellites whose ground track came within 500 km of the point, 6 hours either side of the record's time.
+  - Each row gives the time before or after, the distance from the point and the satellite's height.
+  - Uses the occurred time when the source gives one, and otherwise says it used the published or collected time.
+  - Computed in your browser from the stored CelesTrak elements. No new source, nothing new collected.
+
+### Notes
+- **A pass is not an image.** Whether a satellite collected anything depends on its tasking, pointing, swath and cloud, none of which is public. The list says so.
+- **Accuracy.** Elements more than 3 days from the record's time are flagged as rough. Beyond 7 days the satellite is left out, and the list says how many were.
+- **City-level records.** Distances are approximate, and the list says so.
+- **Not done:** overpasses in dossiers and the SITREP.
+
+### Tooling (since 0.84.1)
+- `npm run verify` runs every check with short output, and a pre-commit secret scan blocks secrets.
+- Agent skills for releases, new sources, live checks and second opinions.
+- Fixed the intermittent rule-builder browser test: it skipped a click when the page rendered slowly.
+
 ## [0.84.1] — 2026-11-24 — Satellites in their own document
 
 ### Changed

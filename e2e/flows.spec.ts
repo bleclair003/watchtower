@@ -408,3 +408,14 @@ test('Eastern Europe region page: tanker traffic levels in the Gulf of Finland (
   await expect(panel).toContainText('building (4/7 days)');
   expect(problems).toEqual([]);
 });
+
+test('feed: satellite overpasses for a located record (simulated)', async ({ page, problems }) => {
+  await openModule(page, '/', 'GOC');
+  await page.getByRole('button', { name: /Merchant vessel reports suspicious approach/ }).first().click();
+  await page.getByRole('button', { name: /CHECK SATELLITE OVERPASSES/ }).click();
+  const list = page.getByLabel('Satellite overpasses');
+  await expect(list).toContainText('SIMULATED ORBITS');
+  await expect(list).toContainText('A pass is not an image');
+  await expect(list).toContainText(/within 500 km of the point/);
+  expect(problems).toEqual([]);
+});
